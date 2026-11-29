@@ -10,10 +10,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-<script>try{var t=localStorage.getItem('r12theme'),f=localStorage.getItem('sp_font'),s=localStorage.getItem('sp_font_size');if(t==='dark')document.documentElement.dataset.theme='dark';if(f)document.documentElement.dataset.font=f;if(s)document.documentElement.dataset.size=s;}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem('r12theme'),f=localStorage.getItem('sp_font'),s=localStorage.getItem('sp_font_size'),g=localStorage.getItem('sp_glass_style'),b=localStorage.getItem('sp_backdrop'),bl=localStorage.getItem('sp_blur'),ac=localStorage.getItem('sp_accent');if(t==='dark')d.dataset.theme='dark';if(f)d.dataset.font=f;if(s)d.dataset.size=s;if(g)d.dataset.glass=g;if(b)d.dataset.backdrop=b;if(ac)d.dataset.accent=ac;if(bl)d.style.setProperty('--glass-blur',bl+'px');if(localStorage.getItem('sp_liquid_enabled')==='off')d.dataset.liquid='off';}catch(e){}</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div class="liquid-bg" aria-hidden="true">
+  <div class="lg-orb lg-orb-1"></div>
+  <div class="lg-orb lg-orb-2"></div>
+  <div class="lg-orb lg-orb-3"></div>
+</div>
 
 <!-- ──────────── TOPBAR ──────────── -->
 <header class="topbar">
@@ -35,7 +40,7 @@
         <span class="profile-avatar" id="topAvatar">S</span>
         <span class="profile-pill-name" id="topUserName">Setup</span>
       </button>
-      <button class="icon-btn font-btn" id="appearanceBtn" type="button" aria-label="Font and appearance settings" title="Font &amp; Appearance">Aa</button>
+      <button class="icon-btn font-btn" id="appearanceBtn" type="button" aria-label="Liquid Glass and appearance settings" title="Liquid Glass &amp; Font Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="18" r="2" fill="currentColor"/></svg></button>
       <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch theme">☾</button>
     </div>
 
@@ -291,30 +296,92 @@
   </div>
 </div>
 
-<!-- ──────────── APPEARANCE & FONT MODAL ──────────── -->
+<!-- ──────────── LIQUID GLASS & APPEARANCE SETTINGS MODAL ──────────── -->
 <div class="overlay" id="appearanceOverlay">
-  <div class="sheet">
+  <div class="sheet glass-settings-sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Appearance &amp; Font</div>
-    <div class="sheet-sub">Customize theme, typeface, and reading size</div>
+    <div class="sheet-title">Liquid Glass &amp; Appearance</div>
+    <div class="sheet-sub">Tune glass clarity, backdrop, accent tint, and typography</div>
 
-    <div class="app-sec-lbl">Theme</div>
-    <div class="app-seg" id="themeSeg">
-      <button type="button" class="app-seg-btn" data-theme-choice="light">☀ Light</button>
-      <button type="button" class="app-seg-btn" data-theme-choice="dark">☾ Dark</button>
+    <div class="gs-group">
+      <div class="app-sec-lbl">Appearance</div>
+      <div class="app-seg" id="themeSeg">
+        <button type="button" class="app-seg-btn" data-theme-choice="light">☀ Light</button>
+        <button type="button" class="app-seg-btn" data-theme-choice="dark">☾ Dark</button>
+      </div>
     </div>
 
-    <div class="app-sec-lbl">Font Family</div>
-    <div class="font-grid" id="fontGrid"></div>
+    <div class="gs-group">
+      <div class="gs-toggle-row">
+        <div class="gs-toggle-info">
+          <div class="gs-toggle-title">Liquid Glass Theme</div>
+          <div class="gs-toggle-sub">Turn off for crisp solid minimal UI</div>
+        </div>
+        <button type="button" class="ios-switch on" id="liquidGlassToggle" role="switch" aria-checked="true" aria-label="Toggle Liquid Glass theme">
+          <span class="ios-switch-thumb"></span>
+        </button>
+      </div>
+    </div>
 
-    <div class="app-sec-lbl">Text Size</div>
-    <div class="app-seg" id="sizeSeg">
-      <button type="button" class="app-seg-btn" data-size-choice="compact">Compact</button>
-      <button type="button" class="app-seg-btn" data-size-choice="default">Default</button>
-      <button type="button" class="app-seg-btn" data-size-choice="large">Large</button>
+    <div class="gs-glass-only" id="glassOnlyControls">
+    <div class="gs-group">
+      <div class="app-sec-lbl">Liquid Glass Style</div>
+      <div class="app-seg" id="glassStyleSeg">
+        <button type="button" class="app-seg-btn" data-glass-choice="clear">Clear</button>
+        <button type="button" class="app-seg-btn" data-glass-choice="frosted">Frosted</button>
+        <button type="button" class="app-seg-btn" data-glass-choice="tinted">Tinted</button>
+      </div>
+    </div>
+
+    <div class="gs-group">
+      <div class="gs-slider-hdr">
+        <div class="app-sec-lbl" style="margin:0">Optical Blur</div>
+        <span class="gs-slider-val" id="blurValLabel">22px</span>
+      </div>
+      <input class="glass-range" id="glassBlurRange" type="range" min="8" max="36" step="2" value="22" aria-label="Glass optical blur">
+    </div>
+
+    <div class="gs-group">
+      <div class="app-sec-lbl">Ambient Backdrop</div>
+      <div class="backdrop-grid" id="backdropGrid">
+        <button type="button" class="bd-chip" data-bd-choice="liquid"><span class="bd-dot bd-liquid"></span>Liquid</button>
+        <button type="button" class="bd-chip" data-bd-choice="aurora"><span class="bd-dot bd-aurora"></span>Aurora</button>
+        <button type="button" class="bd-chip" data-bd-choice="sunset"><span class="bd-dot bd-sunset"></span>Sunset</button>
+        <button type="button" class="bd-chip" data-bd-choice="ocean"><span class="bd-dot bd-ocean"></span>Ocean</button>
+        <button type="button" class="bd-chip" data-bd-choice="pure"><span class="bd-dot bd-pure"></span>Pure</button>
+      </div>
+    </div>
+
+    </div>
+
+    <div class="gs-group">
+      <div class="app-sec-lbl">Accent Tint</div>
+      <div class="accent-row" id="accentRow">
+        <button type="button" class="accent-dot" data-accent-choice="blue" style="--ac:#007AFF" title="Apple Blue" aria-label="Blue accent"></button>
+        <button type="button" class="accent-dot" data-accent-choice="indigo" style="--ac:#5856D6" title="Indigo" aria-label="Indigo accent"></button>
+        <button type="button" class="accent-dot" data-accent-choice="teal" style="--ac:#0891B2" title="Teal" aria-label="Teal accent"></button>
+        <button type="button" class="accent-dot" data-accent-choice="emerald" style="--ac:#16A34A" title="Emerald" aria-label="Emerald accent"></button>
+        <button type="button" class="accent-dot" data-accent-choice="coral" style="--ac:#EA580C" title="Coral" aria-label="Coral accent"></button>
+        <button type="button" class="accent-dot" data-accent-choice="rose" style="--ac:#E11D48" title="Rose" aria-label="Rose accent"></button>
+      </div>
+    </div>
+
+    <div class="gs-group">
+      <div class="app-sec-lbl">Font Family</div>
+      <div class="font-grid" id="fontGrid"></div>
+    </div>
+
+    <div class="gs-group">
+      <div class="app-sec-lbl">Text Size</div>
+      <div class="app-seg" id="sizeSeg">
+        <button type="button" class="app-seg-btn" data-size-choice="compact">Compact</button>
+        <button type="button" class="app-seg-btn" data-size-choice="default">Default</button>
+        <button type="button" class="app-seg-btn" data-size-choice="large">Large</button>
+      </div>
     </div>
 
     <div class="sheet-btns">
+      <button class="sbtn sbtn-cancel" id="resetAppearanceBtn" type="button">Reset</button>
       <button class="sbtn sbtn-ok" data-close="appearanceOverlay" type="button">Done</button>
     </div>
   </div>

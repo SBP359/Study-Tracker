@@ -9,6 +9,11 @@
   const THEME_KEY = 'r12theme';
   const FONT_KEY = 'sp_font';
   const SIZE_KEY = 'sp_font_size';
+  const GLASS_KEY = 'sp_glass_style';
+  const BACKDROP_KEY = 'sp_backdrop';
+  const BLUR_KEY = 'sp_blur';
+  const ACCENT_KEY = 'sp_accent';
+  const LIQUID_KEY = 'sp_liquid_enabled';
   const FONT_OPTIONS = [
     { id: 'jakarta', name: 'Plus Jakarta Sans', tag: 'Default · Crisp modern', stack: "'Plus Jakarta Sans', system-ui, sans-serif" },
     { id: 'dm',      name: 'DM Sans',           tag: 'Clean geometric',        stack: "'DM Sans', system-ui, sans-serif" },
@@ -309,11 +314,111 @@
     syncAppearanceUI();
   }
 
+  function getGlassStyle() {
+    const saved = lsGet(GLASS_KEY);
+    return ['clear', 'frosted', 'tinted'].includes(saved) ? saved : 'frosted';
+  }
+  function setGlassStyle(style) {
+    const valid = ['clear', 'frosted', 'tinted'].includes(style) ? style : 'frosted';
+    document.documentElement.dataset.glass = valid;
+    lsSet(GLASS_KEY, valid);
+    syncAppearanceUI();
+  }
+
+  function getBackdrop() {
+    const saved = lsGet(BACKDROP_KEY);
+    return ['liquid', 'aurora', 'sunset', 'ocean', 'pure'].includes(saved) ? saved : 'liquid';
+  }
+  function setBackdrop(bd) {
+    const valid = ['liquid', 'aurora', 'sunset', 'ocean', 'pure'].includes(bd) ? bd : 'liquid';
+    document.documentElement.dataset.backdrop = valid;
+    lsSet(BACKDROP_KEY, valid);
+    syncAppearanceUI();
+  }
+
+  function getBlurPx() {
+    const saved = parseInt(lsGet(BLUR_KEY), 10);
+    return (!Number.isNaN(saved) && saved >= 8 && saved <= 36) ? saved : 22;
+  }
+  function setBlurPx(px) {
+    const val = Math.max(8, Math.min(36, parseInt(px, 10) || 22));
+    document.documentElement.style.setProperty('--glass-blur', val + 'px');
+    lsSet(BLUR_KEY, String(val));
+    const lbl = document.getElementById('blurValLabel');
+    if (lbl) lbl.textContent = val + 'px';
+    const rng = document.getElementById('glassBlurRange');
+    if (rng && Number(rng.value) !== val) rng.value = val;
+  }
+
+  function getAccent() {
+    const saved = lsGet(ACCENT_KEY);
+    return ['blue', 'indigo', 'teal', 'emerald', 'coral', 'rose'].includes(saved) ? saved : 'blue';
+  }
+  function setAccent(ac) {
+    const valid = ['blue', 'indigo', 'teal', 'emerald', 'coral', 'rose'].includes(ac) ? ac : 'blue';
+    document.documentElement.dataset.accent = valid;
+    lsSet(ACCENT_KEY, valid);
+    syncAppearanceUI();
+  }
+
+  function isLiquidEnabled() {
+    return lsGet(LIQUID_KEY) !== 'off';
+  }
+  function setLiquidEnabled(enabled) {
+    if (enabled) {
+      delete document.documentElement.dataset.liquid;
+      lsSet(LIQUID_KEY, 'on');
+    } else {
+      document.documentElement.dataset.liquid = 'off';
+      lsSet(LIQUID_KEY, 'off');
+    }
+    syncAppearanceUI();
+  }
+
+  function resetAppearanceDefaults() {
+    setLiquidEnabled(true);
+    setGlassStyle('frosted');
+    setBackdrop('liquid');
+    setBlurPx(22);
+    setAccent('blue');
+    setFont('jakarta');
+    setFontSize('default');
+    showToast('Liquid Glass defaults restored');
+  }
+
   function syncAppearanceUI() {
+    const liquidOn = isLiquidEnabled();
+    const lToggle = document.getElementById('liquidGlassToggle');
+    if (lToggle) {
+      lToggle.classList.toggle('on', liquidOn);
+      lToggle.setAttribute('aria-checked', String(liquidOn));
+    }
+    const glassControls = document.getElementById('glassOnlyControls');
+    if (glassControls) {
+      glassControls.classList.toggle('disabled', !liquidOn);
+    }
     const dark = isDark();
     document.querySelectorAll('#themeSeg .app-seg-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.themeChoice === (dark ? 'dark' : 'light'));
     });
+    const curGlass = getGlassStyle();
+    document.querySelectorAll('#glassStyleSeg .app-seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.glassChoice === curGlass);
+    });
+    const curBd = getBackdrop();
+    document.querySelectorAll('#backdropGrid .bd-chip').forEach(b => {
+      b.classList.toggle('active', b.dataset.bdChoice === curBd);
+    });
+    const curAc = getAccent();
+    document.querySelectorAll('#accentRow .accent-dot').forEach(b => {
+      b.classList.toggle('active', b.dataset.accentChoice === curAc);
+    });
+    const curBlur = getBlurPx();
+    const lbl = document.getElementById('blurValLabel');
+    if (lbl) lbl.textContent = curBlur + 'px';
+    const rng = document.getElementById('glassBlurRange');
+    if (rng) rng.value = curBlur;
+
     const curSize = getFontSizeId();
     document.querySelectorAll('#sizeSeg .app-seg-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.sizeChoice === curSize);
@@ -1843,6 +1948,31 @@
     document.querySelectorAll('#sizeSeg .app-seg-btn').forEach(btn => {
       btn.addEventListener('click', () => setFontSize(btn.dataset.sizeChoice));
     });
+    document.querySelectorAll('#glassStyleSeg .app-seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => setGlassStyle(btn.dataset.glassChoice));
+    });
+    document.querySelectorAll('#backdropGrid .bd-chip').forEach(btn => {
+      btn.addEventListener('click', () => setBackdrop(btn.dataset.bdChoice));
+    });
+    document.querySelectorAll('#accentRow .accent-dot').forEach(btn => {
+      btn.addEventListener('click', () => setAccent(btn.dataset.accentChoice));
+    });
+    const blurRange = document.getElementById('glassBlurRange');
+    if (blurRange) {
+      blurRange.addEventListener('input', () => setBlurPx(blurRange.value));
+    }
+    const liquidBtn = document.getElementById('liquidGlassToggle');
+    if (liquidBtn) {
+      liquidBtn.addEventListener('click', () => {
+        const next = !isLiquidEnabled();
+        setLiquidEnabled(next);
+        showToast(next ? 'Liquid Glass enabled' : 'Classic solid UI enabled');
+      });
+    }
+    const resetAppBtn = document.getElementById('resetAppearanceBtn');
+    if (resetAppBtn) {
+      resetAppBtn.addEventListener('click', resetAppearanceDefaults);
+    }
     document.getElementById('profileBtn').addEventListener('click', () => {
       if (!STORE.users.length) openWizard('create', null, 0);
       else openProfileSheet();
@@ -1964,6 +2094,11 @@
   }
 
   async function init() {
+    setLiquidEnabled(isLiquidEnabled());
+    setGlassStyle(getGlassStyle());
+    setBackdrop(getBackdrop());
+    setBlurPx(getBlurPx());
+    setAccent(getAccent());
     setFont(getFontId());
     setFontSize(getFontSizeId());
     setTheme(lsGet(THEME_KEY) === 'dark');
