@@ -3,34 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F7F7F8">
-<title>Study Tracker — Dashboard</title>
+<meta name="theme-color" content="#2563EB">
+<title>Study Planner — All-in-One Board &amp; Exam Tracker</title>
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-<script>
-try {
-  var d = document.documentElement;
-  var t = localStorage.getItem('r12theme');
-  var f = localStorage.getItem('sp_font');
-  var s = localStorage.getItem('sp_font_size');
-  var g = localStorage.getItem('sp_glass_style');
-  var b = localStorage.getItem('sp_backdrop');
-  var bl = localStorage.getItem('sp_blur');
-  var ac = localStorage.getItem('sp_accent');
-  var liq = localStorage.getItem('sp_liquid_enabled');
-  if (t === 'dark') d.dataset.theme = 'dark';
-  if (f) d.dataset.font = f;
-  if (s) d.dataset.size = s;
-  if (g) d.dataset.glass = g;
-  if (b) d.dataset.backdrop = b;
-  if (ac) d.dataset.accent = ac;
-  if (bl) d.style.setProperty('--glass-blur', bl + 'px');
-  if (liq !== 'on') d.dataset.liquid = 'off';
-} catch (e) {}
-</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem('r12theme'),f=localStorage.getItem('sp_font'),s=localStorage.getItem('sp_font_size'),g=localStorage.getItem('sp_glass_style'),b=localStorage.getItem('sp_backdrop'),bl=localStorage.getItem('sp_blur'),ac=localStorage.getItem('sp_accent');if(t==='dark')d.dataset.theme='dark';if(f)d.dataset.font=f;if(s)d.dataset.size=s;if(g)d.dataset.glass=g;if(b)d.dataset.backdrop=b;if(ac)d.dataset.accent=ac;if(bl)d.style.setProperty('--glass-blur',bl+'px');if(localStorage.getItem('sp_liquid_enabled')==='off')d.dataset.liquid='off';}catch(e){}</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -40,629 +20,171 @@ try {
   <div class="lg-orb lg-orb-3"></div>
 </div>
 
-<!-- ──────────── DESKTOP COLLAPSIBLE SIDEBAR ──────────── -->
-<aside class="sidebar" id="sidebar" aria-label="Primary navigation">
-  <div class="sidebar-top">
-    <div class="sidebar-brand" title="Study Tracker">
-      <span class="sidebar-brand-mark" id="sidebarBrandLogo" aria-hidden="true"></span>
-      <span class="sidebar-brand-text">
-        <span class="sidebar-brand-name">Study Tracker</span>
-        <span class="sidebar-brand-sub" id="sidebarBrandSub">CBSE · Class 12</span>
-      </span>
+<!-- ──────────── TOPBAR ──────────── -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-row">
+      <div class="brand-badge" id="topBoardLogo" aria-hidden="true"></div>
+      <div class="topbar-title">
+        <div class="topbar-title-main" id="topTitle">Study <span>Planner</span></div>
+        <div class="topbar-sub-row">
+          <small id="topSubtitle">All-in-One Board &amp; Exam Tracker</small>
+          <a class="topbar-sbp-link" href="https://github.com/sbp359" target="_blank" rel="noopener noreferrer" title="SBP 359">
+            <img class="topbar-sbp-logo sbp-logo-light" src="assets/sbp359-logo-light.png" alt="SBP 359">
+            <img class="topbar-sbp-logo sbp-logo-dark" src="assets/sbp359-logo.png" alt="SBP 359">
+          </a>
+        </div>
+      </div>
+      <div class="topbar-date" id="topDate"></div>
+      <button class="profile-pill" id="profileBtn" type="button" aria-label="Switch user or edit setup" title="Profile &amp; Setup">
+        <span class="profile-avatar" id="topAvatar">S</span>
+        <span class="profile-pill-name" id="topUserName">Setup</span>
+      </button>
+      <button class="icon-btn font-btn" id="appearanceBtn" type="button" aria-label="Liquid Glass and appearance settings" title="Liquid Glass &amp; Font Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="11" cy="18" r="2" fill="currentColor"/></svg></button>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch theme">☾</button>
     </div>
 
-    <nav class="sidebar-nav">
-      <button class="snav-item active" data-page="home" type="button" title="Home">
-        <span class="snav-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/></svg>
-        </span>
-        <span class="snav-label">Home</span>
-      </button>
-
-      <button class="snav-item" data-page="tracker" type="button" title="Syllabus">
-        <span class="snav-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
-        </span>
-        <span class="snav-label">Syllabus</span>
-      </button>
-
-      <button class="snav-item" data-page="plan" type="button" title="Tasks">
-        <span class="snav-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8.5 12 2.25 2.25L15.5 9.5"/></svg>
-        </span>
-        <span class="snav-label">Tasks</span>
-      </button>
-
-      <button class="snav-item" data-page="revision" type="button" title="Revision">
-        <span class="snav-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11V9a3 3 0 0 1 3-3h14"/><path d="M7 21.5 3.5 18 7 14.5"/><path d="M20.5 13v2a3 3 0 0 1-3 3h-14"/></svg>
-        </span>
-        <span class="snav-label">Revision</span>
-      </button>
-
-      <button class="snav-item" data-page="exams" type="button" title="Tests">
-        <span class="snav-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/><path d="m9 14.5 2 2 4-4"/></svg>
-        </span>
-        <span class="snav-label">Tests</span>
-      </button>
-
-      <div class="sidebar-divider"></div>
-      <div class="sidebar-shortcuts" id="sidebarShortcuts"></div>
-
-      <button class="snav-item snav-shortcut-add" id="addShortcutBtn" type="button" title="Add Shortcut">
-        <span class="snav-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-        </span>
-        <span class="snav-label">Add Shortcut</span>
-      </button>
-    </nav>
-  </div>
-
-  <div class="sidebar-bottom">
-    <button class="snav-item" id="sidebarThemeBtn" type="button" title="Toggle Dark / Light Mode">
-      <span class="snav-ico" id="sidebarThemeIco" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      </span>
-      <span class="snav-label" id="sidebarThemeLbl">Dark Mode</span>
-    </button>
-
-    <button class="snav-item" id="sidebarSettingsBtn" type="button" title="Settings">
-      <span class="snav-ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
-      </span>
-      <span class="snav-label">Settings</span>
-    </button>
-
-    <button class="sidebar-profile" id="sidebarProfileBtn" type="button" title="Profile &amp; Setup">
-      <span class="sidebar-avatar" id="sidebarAvatar">U</span>
-      <span class="sidebar-profile-text">
-        <span class="sidebar-greeting" id="sidebarGreeting">Hi User</span>
-        <span class="sidebar-meta" id="sidebarMeta">CBSE · CLASS 12 · PCMC</span>
-      </span>
-    </button>
-  </div>
-</aside>
-
-<!-- ──────────── MOBILE TOP BAR ──────────── -->
-<header class="mobile-header" id="mobileHeader">
-  <div class="mobile-header-left">
-    <h1 class="mobile-page-title" id="mobilePageTitle">Dashboard</h1>
-    <div class="mobile-clock-sub" id="mobileClockSub"></div>
-  </div>
-  <div class="mobile-header-actions">
-    <button class="mhdr-btn" id="mobileThemeBtn" type="button" aria-label="Toggle theme" title="Toggle Dark / Light Mode">
-      <svg id="mobileThemeSvg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
-    <button class="mhdr-btn" id="mobileSettingsBtn" type="button" aria-label="Settings" title="Settings">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
-    </button>
-    <button class="mhdr-avatar-btn" id="mobileProfileBtn" type="button" aria-label="Profile" title="Profile">
-      <span class="sidebar-avatar sm" id="mobileAvatar">U</span>
-    </button>
+    <div class="ptabs">
+      <button class="ptab active" data-page="tracker" type="button">Chapters</button>
+      <button class="ptab" data-page="plan" type="button">Today's Plan</button>
+      <button class="ptab" data-page="revision" type="button">Revision</button>
+      <button class="ptab" data-page="exams" type="button">Exams</button>
+    </div>
+    <div class="stabs" id="stabs"></div>
   </div>
 </header>
 
-<!-- ──────────── MAIN WORKSPACE ──────────── -->
-<div class="app-frame">
-  <main class="app-shell">
-
-    <!-- ──────────── HOME / DASHBOARD ──────────── -->
-    <section class="page active" id="page-home">
-      <div class="dash-header">
-        <div>
-          <h1 class="dash-title">Dashboard</h1>
-          <div class="dash-subtitle" id="dashSubtitle">CBSE Class 12 · Ready for today's study session</div>
+<main class="app-shell">
+  <!-- ──────────── TRACKER ──────────── -->
+  <section class="page active" id="page-tracker">
+    <div class="tracker-wrap">
+      <div class="overview">
+        <div class="ov-ring">
+          <svg width="68" height="68" viewBox="0 0 68 68">
+            <circle class="ov-ring-bg" cx="34" cy="34" r="28" stroke-width="6"/>
+            <circle class="ov-ring-arc" id="ovArc" cx="34" cy="34" r="28" stroke-width="6"
+              stroke="var(--blue)" stroke-dasharray="175.9" stroke-dashoffset="175.9"/>
+            <text class="ov-ring-pct" id="ovPct" x="34" y="32">0%</text>
+            <text class="ov-ring-lbl" x="34" y="43">done</text>
+          </svg>
         </div>
-        <div class="dash-clock-pill">
-          <div class="dash-time num" id="dashTime">06:45 <span class="dash-ampm">AM</span></div>
-          <div class="dash-date" id="dashDate">NOVEMBER 30</div>
+        <div class="ov-nums">
+          <div class="onum a"><div class="n" id="ovTotal">0</div><div class="l">Chapters</div></div>
+          <div class="onum b"><div class="n" id="ovDone">0</div><div class="l">Completed</div></div>
+          <div class="onum c"><div class="n" id="ovProg">0</div><div class="l">In Progress</div></div>
+          <div class="onum d"><div class="n" id="ovAvg">—</div><div class="l">Avg Score</div></div>
         </div>
       </div>
 
-      <div class="dash-grid">
-        <!-- LEFT COLUMN: PROGRESS + QUICK ACTIONS + TODAY'S FOCUS -->
-        <div class="dash-col-left">
-          <div class="ui-card progress-card">
-            <div class="card-head">
-              <div class="card-head-title">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
-                <span>Overall Progress</span>
-              </div>
-              <button class="card-link-btn" id="dashGotoSyllabusBtn" type="button">Syllabus ›</button>
-            </div>
+      <div class="tracker-search-row">
+        <input class="tracker-search" id="chapterSearch" type="search" placeholder="Filter chapters…">
+        <button class="tracker-addon-pill" id="editSubjectsQuickBtn" type="button" title="Edit Board, Class or Subjects">⚙ Subjects</button>
+      </div>
 
-            <div class="progress-card-body">
-              <div class="prog-ring-wrap">
-                <svg class="prog-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
-                  <circle class="prog-ring-bg" cx="60" cy="60" r="48" stroke-width="8"/>
-                  <circle class="prog-ring-arc" id="dashArc" cx="60" cy="60" r="48" stroke-width="8"
-                    stroke-dasharray="301.59" stroke-dashoffset="301.59"/>
-                </svg>
-                <div class="prog-ring-center">
-                  <div class="prog-ring-pct num" id="dashPct">0%</div>
-                  <div class="prog-ring-lbl">Syllabus</div>
-                </div>
-              </div>
-              <div class="prog-metrics-grid">
-                <div class="prog-tile">
-                  <div class="prog-tile-lbl">Chapters</div>
-                  <div class="prog-tile-val num" id="dashTotal">0</div>
-                </div>
-                <div class="prog-tile">
-                  <div class="prog-tile-lbl">Completed</div>
-                  <div class="prog-tile-val num" id="dashDone">0</div>
-                </div>
-                <div class="prog-tile">
-                  <div class="prog-tile-lbl">In Progress</div>
-                  <div class="prog-tile-val num" id="dashProg">0</div>
-                </div>
-                <div class="prog-tile">
-                  <div class="prog-tile-lbl">Avg. Marks</div>
-                  <div class="prog-tile-val num" id="dashAvg">—</div>
-                </div>
-              </div>
-            </div>
+      <div id="trackerContent"></div>
+    </div>
+  </section>
+
+  <!-- ──────────── PLAN ──────────── -->
+  <section class="page" id="page-plan">
+    <div class="plan-wrap">
+      <div class="date-nav">
+        <button class="dnav-btn" id="prevDayBtn" type="button" aria-label="Previous day" title="Previous day">‹</button>
+        <div class="dnav-center">
+          <div class="dnav-main" id="dateMain">—</div>
+          <div class="dnav-sub" id="dateSub">—</div>
+        </div>
+        <button class="dnav-btn" id="nextDayBtn" type="button" aria-label="Next day" title="Next day">›</button>
+      </div>
+
+      <div class="plan-stats">
+        <div class="pstat ps-done"><div class="pn" id="psDone">0</div><div class="pl">Done</div></div>
+        <div class="pstat ps-left"><div class="pn" id="psLeft">0</div><div class="pl">Remaining</div></div>
+        <div class="pstat ps-carry"><div class="pn" id="psCarry">0</div><div class="pl">Carried over</div></div>
+      </div>
+
+      <div class="plan-bar-card">
+        <div class="plan-bar-top">
+          <span id="planBarLabel">Progress</span>
+          <span id="planBarPct">0%</span>
+        </div>
+        <div class="plan-bar"><div class="plan-bar-fill" id="planBarFill" style="width:0%"></div></div>
+      </div>
+
+      <div class="plan-actions">
+        <button class="pact-btn primary" id="autoFillBtn" type="button">⚡ Auto-fill</button>
+        <button class="pact-btn" id="addTaskBtn" type="button">+ Add Task</button>
+        <button class="pact-btn" id="tomorrowBtn" type="button">Tomorrow →</button>
+        <button class="pact-btn" id="customTaskBtn" type="button">＋ Custom task</button>
+      </div>
+
+      <div class="plan-settings-card">
+        <div class="psc-title">Daily Target</div>
+        <div class="psc-row">
+          <div class="psc-lbl">
+            Tasks per day
+            <small>Auto-fill picks this many pending tasks</small>
           </div>
-
-          <!-- 3 TACTILE QUICK ACTION CARDS -->
-          <div class="quick-actions-row">
-            <button class="action-card primary-tint" id="qaStartSession" type="button">
-              <span class="action-ico accent">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6.5 4.5 19.5 12 6.5 19.5 6.5 4.5"/></svg>
-              </span>
-              <span class="action-title">Start Session</span>
-              <span class="action-sub" id="qaSessionSub">25m focus</span>
-            </button>
-
-            <button class="action-card" id="qaStartTest" type="button">
-              <span class="action-ico">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2.5" width="8" height="3.5" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v13.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>
-              </span>
-              <span class="action-title">Start Test</span>
-              <span class="action-sub" id="qaTestSub">Log mock</span>
-            </button>
-
-            <button class="action-card" id="qaRevise" type="button">
-              <span class="action-ico">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 4v5.5H15"/><path d="M3.5 20v-5.5H9"/><path d="M5.2 9.5A7.5 7.5 0 0 1 18 6.8l2.5 2.7M18.8 14.5A7.5 7.5 0 0 1 6 17.2l-2.5-2.7"/></svg>
-              </span>
-              <span class="action-title">Revise</span>
-              <span class="action-sub" id="qaReviseSub">Check pace</span>
-            </button>
-          </div>
-
-          <!-- TODAY'S FOCUS WIDGET -->
-          <div class="ui-card focus-card">
-            <div class="card-head">
-              <div class="card-head-title">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8.5 12 2.25 2.25L15.5 9.5"/></svg>
-                <span>Today's Focus</span>
-                <span class="ui-badge num" id="dashTodayCount">0/0</span>
-              </div>
-              <button class="card-link-btn" id="dashGotoTasksBtn" type="button">View all ›</button>
-            </div>
-            <div class="focus-list" id="dashFocusList"></div>
+          <div class="stepper">
+            <button class="stp-btn" id="targetMinusBtn" type="button">−</button>
+            <div class="stp-val" id="targetVal">5</div>
+            <button class="stp-btn" id="targetPlusBtn" type="button">+</button>
           </div>
         </div>
-
-        <!-- RIGHT COLUMN: WEEKLY REPORT + ANALYTICS & INSIGHTS -->
-        <div class="dash-col-right">
-          <div class="ui-card weekly-card">
-            <div class="card-head">
-              <div class="card-head-title">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
-                <span>Weekly Study</span>
-                <span class="ui-badge accent num" id="wrTotalHours">0.0h</span>
-              </div>
-              <div class="weekly-head-right">
-                <span class="weekly-range-lbl" id="weeklyRangeLbl">Last 7 days</span>
-                <div class="week-nav-pill">
-                  <button class="wnav-btn" id="prevWeekBtn" type="button" aria-label="Previous week">‹</button>
-                  <button class="wnav-btn" id="nextWeekBtn" type="button" aria-label="Next week">›</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="weekly-chart-area">
-              <div class="weekly-yaxis num" aria-hidden="true">
-                <span>10h</span>
-                <span>5h</span>
-                <span>0h</span>
-              </div>
-              <div class="weekly-bars-wrap" id="weeklyBarsWrap"></div>
-            </div>
-
-            <div class="weekly-stats-row">
-              <div class="wstat">
-                <div class="wstat-lbl">Avg / Day</div>
-                <div class="wstat-val num" id="wrAvgHours">0.0h</div>
-              </div>
-              <div class="wstat">
-                <div class="wstat-lbl">Study Rate</div>
-                <div class="wstat-val num" id="wrStudyRate">0 chap/d</div>
-              </div>
-              <div class="wstat">
-                <div class="wstat-lbl">Improvement</div>
-                <div class="wstat-val num" id="wrImprovement">—</div>
-              </div>
-              <div class="wstat">
-                <div class="wstat-lbl">Consistency</div>
-                <div class="wstat-val num" id="wrConsistency">0/7 days</div>
-              </div>
-              <div class="wstat">
-                <div class="wstat-lbl">Peak Day</div>
-                <div class="wstat-val num" id="wrPeakDay">—</div>
-              </div>
-              <div class="wstat">
-                <div class="wstat-lbl">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-                  Streak
-                </div>
-                <div class="wstat-val num" id="wrStreak">0 days</div>
-              </div>
-            </div>
-
-            <div class="weekly-footer-row">
-              <div class="wr-pace-hint" id="wrPaceHint">Tap any bar or log a session to track study hours</div>
-              <button class="ui-btn" id="openLogHoursBtn" type="button">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                <span>Log Hours</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- ANALYTICS & INSIGHTS -->
-          <div class="ui-card analytics-card">
-            <div class="card-head">
-              <div class="card-head-title">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-                <span>Analytics &amp; Insights</span>
-              </div>
-              <span class="ui-badge" id="anReadinessBadge">Starting</span>
-            </div>
-
-            <div class="analytics-top-kpis">
-              <div class="akpi">
-                <div class="akpi-lbl">Exam Readiness</div>
-                <div class="akpi-val num" id="anReadinessVal">0%</div>
-                <div class="akpi-bar"><div class="akpi-bar-fill" id="anReadinessBar" style="width:0%"></div></div>
-              </div>
-              <div class="akpi">
-                <div class="akpi-lbl">Steps Done</div>
-                <div class="akpi-val num" id="anStepsVal">0/0</div>
-                <div class="akpi-sub" id="anStepsSub">Read · Book · PYQ</div>
-              </div>
-              <div class="akpi">
-                <div class="akpi-lbl">Revisions</div>
-                <div class="akpi-val num" id="anRevVal">0%</div>
-                <div class="akpi-sub" id="anRevSub">0 rounds done</div>
-              </div>
-              <div class="akpi">
-                <div class="akpi-lbl">Priority Subject</div>
-                <div class="akpi-val akpi-val-sm" id="anFocusSubj">—</div>
-                <div class="akpi-sub" id="anFocusSub">Needs focus</div>
-              </div>
-            </div>
-
-            <div class="analytics-subj-wrap">
-              <div class="analytics-sec-title">Subject Mastery &amp; Logged Time</div>
-              <div class="analytics-subj-grid" id="analyticsSubjGrid"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ──────────── SYLLABUS (TRACKER) ──────────── -->
-    <section class="page" id="page-tracker">
-      <div class="subpage-header">
-        <div>
-          <h1 class="subpage-title">Syllabus</h1>
-          <div class="subpage-sub" id="syllabusSub">Track chapters, textbook exercises, PYQs, and prep confidence</div>
-        </div>
-        <button class="ui-btn" id="editSubjectsQuickBtn" type="button" title="Edit Board, Class or Subjects">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
-          <span>Subjects</span>
-        </button>
+        <div class="coverage-focus" id="coverageFocus"></div>
       </div>
 
-      <div class="stabs" id="stabs"></div>
-
-      <div class="tracker-wrap">
-        <div class="tracker-search-row">
-          <input class="tracker-search" id="chapterSearch" type="search" placeholder="Filter chapters…">
-        </div>
-        <div id="trackerContent"></div>
-      </div>
-    </section>
-
-    <!-- ──────────── TASKS (PLAN) ──────────── -->
-    <section class="page" id="page-plan">
-      <div class="subpage-header">
-        <div>
-          <h1 class="subpage-title">Tasks</h1>
-          <div class="subpage-sub">Daily study plan synced with your syllabus</div>
-        </div>
-      </div>
-
-      <div class="plan-wrap">
-        <div class="date-nav">
-          <button class="dnav-btn" id="prevDayBtn" type="button" aria-label="Previous day" title="Previous day">‹</button>
-          <div class="dnav-center">
-            <div class="dnav-main" id="dateMain">—</div>
-            <div class="dnav-sub" id="dateSub">—</div>
-          </div>
-          <button class="dnav-btn" id="nextDayBtn" type="button" aria-label="Next day" title="Next day">›</button>
-        </div>
-
-        <div class="plan-stats">
-          <div class="pstat ps-done"><div class="pn num" id="psDone">0</div><div class="pl">Done</div></div>
-          <div class="pstat ps-left"><div class="pn num" id="psLeft">0</div><div class="pl">Remaining</div></div>
-          <div class="pstat ps-carry"><div class="pn num" id="psCarry">0</div><div class="pl">Carried over</div></div>
-        </div>
-
-        <div class="plan-bar-card">
-          <div class="plan-bar-top">
-            <span id="planBarLabel">Progress</span>
-            <span class="num" id="planBarPct">0%</span>
-          </div>
-          <div class="plan-bar"><div class="plan-bar-fill" id="planBarFill" style="width:0%"></div></div>
-        </div>
-
-        <div class="plan-actions">
-          <button class="pact-btn primary" id="autoFillBtn" type="button">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>Auto-fill</span>
-          </button>
-          <button class="pact-btn" id="addTaskBtn" type="button">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Add Task</span>
-          </button>
-          <button class="pact-btn" id="tomorrowBtn" type="button">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>
-            <span>Tomorrow</span>
-          </button>
-          <button class="pact-btn" id="customTaskBtn" type="button">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Custom</span>
-          </button>
-        </div>
-
-        <div class="plan-settings-card">
-          <div class="psc-title">Daily Target</div>
-          <div class="psc-row">
-            <div class="psc-lbl">
-              Tasks per day
-              <small>Auto-fill picks this many pending tasks</small>
-            </div>
-            <div class="stepper">
-              <button class="stp-btn" id="targetMinusBtn" type="button">−</button>
-              <div class="stp-val num" id="targetVal">5</div>
-              <button class="stp-btn" id="targetPlusBtn" type="button">+</button>
-            </div>
-          </div>
-          <div class="coverage-focus" id="coverageFocus"></div>
-        </div>
-
-        <div id="planBody"></div>
-      </div>
-    </section>
-
-    <!-- ──────────── REVISION ──────────── -->
-    <section class="page" id="page-revision">
-      <div class="subpage-header">
-        <div>
-          <h1 class="subpage-title">Revision</h1>
-          <div class="subpage-sub">Exam readiness, countdowns, and weekly consistency</div>
-        </div>
-      </div>
-
-      <div class="revision-wrap">
-        <div id="revisionAnalysis"></div>
-        <div class="revision-title" id="revisionExamHeading">Exam dates</div>
-        <div class="exam-date-list" id="boardExamDates"></div>
-        <div class="revision-title">This week</div>
-        <div class="week-grid" id="weekGrid"></div>
-        <div class="week-summary" id="weekSummary"></div>
-      </div>
-    </section>
-
-    <!-- ──────────── TESTS (EXAMS) ──────────── -->
-    <section class="page" id="page-exams">
-      <div class="subpage-header">
-        <div>
-          <h1 class="subpage-title">Tests</h1>
-          <div class="subpage-sub">Track mock tests, pre-boards, and score trends</div>
-        </div>
-        <button class="ui-btn primary" id="addExamBtn" type="button">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Add Test</span>
-        </button>
-      </div>
-
-      <div class="exams-wrap">
-        <div id="examAnalysis"></div>
-        <div id="examList"></div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ──────────── FOOTER & CREDITS ──────────── -->
-  <footer class="site-footer">
-    <div class="credit-row">
-      <a class="credit-link" href="https://github.com/sbp359" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
-        GitHub · sbp359
-      </a>
-      <a class="credit-link kofi" href="https://ko-fi.com/sbp359" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><path d="M10 12.5c-.7-1-2.2-1-2.6.2-.4 1 .7 2.2 2.6 3.3 1.9-1.1 3-2.3 2.6-3.3-.4-1.2-1.9-1.2-2.6-.2z" fill="currentColor" stroke="none"/></svg>
-        Support on Ko-fi
-      </a>
+      <div id="planBody"></div>
     </div>
-    <div class="backup-actions">
-      <button class="backup-btn" id="exportBackup" type="button" title="Download JSON backup">↓ Backup JSON</button>
-      <button class="backup-btn" id="importBackup" type="button" title="Restore JSON backup">↑ Restore</button>
-      <input id="backupFile" type="file" accept=".json,application/json" hidden>
-    </div>
-    <div class="page-credit">Made with &lt;3 by <a href="https://github.com/sbp359" target="_blank" rel="noopener noreferrer">~SBP359</a> · Stored locally in your browser</div>
-    <div class="footer-brand-wrap">
-      <a class="footer-brand-badge" href="https://github.com/sbp359" target="_blank" rel="noopener noreferrer" title="SBP 359 on GitHub">
-        <img class="sbp-logo-light" src="assets/sbp359-logo-light.png" alt="SBP 359">
-        <img class="sbp-logo-dark" src="assets/sbp359-logo.png" alt="SBP 359">
-      </a>
-    </div>
-  </footer>
-</div>
+  </section>
 
-<!-- ──────────── MOBILE BOTTOM NAVIGATION BAR ──────────── -->
-<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
-  <button class="mbn-item active" data-page="home" type="button" aria-label="Home">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/></svg>
-    <span>Home</span>
-  </button>
-  <button class="mbn-item" data-page="tracker" type="button" aria-label="Syllabus">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
-    <span>Syllabus</span>
-  </button>
-  <button class="mbn-item" data-page="plan" type="button" aria-label="Tasks">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="m8.5 12 2.25 2.25L15.5 9.5"/></svg>
-    <span>Tasks</span>
-  </button>
-  <button class="mbn-item" data-page="revision" type="button" aria-label="Revision">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11V9a3 3 0 0 1 3-3h14"/><path d="M7 21.5 3.5 18 7 14.5"/><path d="M20.5 13v2a3 3 0 0 1-3 3h-14"/></svg>
-    <span>Revision</span>
-  </button>
-  <button class="mbn-item" data-page="exams" type="button" aria-label="Tests">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5"/><path d="m9 14.5 2 2 4-4"/></svg>
-    <span>Tests</span>
-  </button>
-</nav>
+  <!-- ──────────── REVISION ──────────── -->
+  <section class="page" id="page-revision">
+    <div class="revision-wrap">
+      <div id="revisionAnalysis"></div>
+      <div class="revision-title" id="revisionExamHeading">Exam dates</div>
+      <div class="exam-date-list" id="boardExamDates"></div>
+      <div class="revision-title">This week</div>
+      <div class="week-grid" id="weekGrid"></div>
+      <div class="week-summary" id="weekSummary"></div>
+    </div>
+  </section>
 
-<!-- ──────────── STUDY SESSION TIMER MODAL ──────────── -->
-<div class="overlay center" id="sessionOverlay">
-  <div class="sheet" style="max-width:440px">
-    <div class="session-modal-head">
-      <div>
-        <div class="sheet-title" style="margin-bottom:2px">Study Session</div>
-        <div class="sheet-sub" style="margin-bottom:0">Focus timer synced with your Weekly Study chart</div>
-      </div>
-      <button type="button" class="ui-btn" id="openFullscreenTimerBtn" title="Open Full Screen Focus Timer" aria-label="Full Screen Timer">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-        <span>Full Screen</span>
-      </button>
+  <!-- ──────────── EXAMS ──────────── -->
+  <section class="page" id="page-exams">
+    <div class="exams-wrap">
+      <div id="examAnalysis"></div>
+      <button class="add-exam-btn" id="addExamBtn" type="button">+ Add New Exam</button>
+      <div id="examList"></div>
     </div>
-    <div class="field" style="margin-top:16px">
-      <label for="sessionSubject">Subject</label>
-      <div class="select-wrap">
-        <select id="sessionSubject" class="styled-select"></select>
-      </div>
-    </div>
-    <div class="session-presets" id="sessionPresets">
-      <button type="button" class="spreset active" data-mins="25">25m</button>
-      <button type="button" class="spreset" data-mins="45">45m</button>
-      <button type="button" class="spreset" data-mins="60">60m</button>
-      <button type="button" class="spreset" data-mins="0">Stopwatch</button>
-    </div>
-    <div class="session-timer-display num" id="sessionTimerDisplay">25:00</div>
-    <div class="session-controls">
-      <button type="button" class="sbtn sbtn-ok" id="sessionStartPauseBtn">Start</button>
-      <button type="button" class="sbtn sbtn-cancel" id="sessionResetBtn">Reset</button>
-    </div>
-    <div class="sheet-btns" style="margin-top:12px">
-      <button class="sbtn sbtn-cancel" data-close="sessionOverlay" type="button">Close</button>
-      <button class="sbtn sbtn-ok" id="sessionLogBtn" type="button">Finish &amp; Log Hours</button>
-    </div>
+  </section>
+</main>
+
+<!-- ──────────── FOOTER & CREDITS ──────────── -->
+<footer class="site-footer">
+  <div class="credit-row">
+    <a class="credit-link" href="https://github.com/sbp359" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+      GitHub · sbp359
+    </a>
+    <a class="credit-link kofi" href="https://ko-fi.com/sbp359" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><path d="M10 12.5c-.7-1-2.2-1-2.6.2-.4 1 .7 2.2 2.6 3.3 1.9-1.1 3-2.3 2.6-3.3-.4-1.2-1.9-1.2-2.6-.2z" fill="currentColor" stroke="none"/></svg>
+      Support on Ko-fi
+    </a>
   </div>
-</div>
-
-<!-- ──────────── FULL SCREEN FOCUS TIMER (DARK & WHITE MODE) ──────────── -->
-<div class="fs-timer-overlay" id="fsTimerOverlay" data-fs-theme="dark" aria-hidden="true">
-  <div class="fs-edge-progress"><div class="fs-progress-fill" id="fsProgressFill" style="width:0%"></div></div>
-  <div class="fs-timer-top">
-    <div class="fs-timer-pill" id="fsTimerSubjectBadge">Physics · 25m Focus</div>
-    <div class="fs-timer-top-actions">
-      <button type="button" class="fs-icon-pill" id="fsThemeToggleBtn" title="Switch Dark / White mode">
-        <span id="fsThemeIcon" aria-hidden="true"></span>
-        <span id="fsThemeLabel">White Mode</span>
-      </button>
-      <button type="button" class="fs-icon-pill" id="fsExitBtn" title="Exit Full Screen (Esc)">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        <span>Exit</span>
-      </button>
-    </div>
+  <div class="backup-actions">
+    <button class="backup-btn" id="exportBackup" type="button" title="Download JSON backup">↓ Backup JSON</button>
+    <button class="backup-btn" id="importBackup" type="button" title="Restore JSON backup">↑ Restore</button>
+    <input id="backupFile" type="file" accept=".json,application/json" hidden>
   </div>
-
-  <div class="fs-timer-center">
-    <div class="fs-timer-clock num" id="fsTimerDisplay">25:00</div>
-    <div class="fs-presets-row" id="fsPresetsRow">
-      <button type="button" class="fs-preset active" data-mins="25">25m</button>
-      <button type="button" class="fs-preset" data-mins="45">45m</button>
-      <button type="button" class="fs-preset" data-mins="60">60m</button>
-      <button type="button" class="fs-preset" data-mins="0">Stopwatch</button>
-    </div>
+  <div class="page-credit">Made with &lt;3 by <a href="https://github.com/sbp359" target="_blank" rel="noopener noreferrer">~SBP359</a> · Stored locally in your browser</div>
+  <div class="footer-brand-wrap">
+    <a class="footer-brand-badge" href="https://github.com/sbp359" target="_blank" rel="noopener noreferrer" title="SBP 359 on GitHub">
+      <img class="sbp-logo-light" src="assets/sbp359-logo-light.png" alt="SBP 359">
+      <img class="sbp-logo-dark" src="assets/sbp359-logo.png" alt="SBP 359">
+    </a>
   </div>
-
-  <div class="fs-timer-bottom-wrap">
-    <div class="fs-timer-bottom">
-      <button type="button" class="fs-btn primary" id="fsStartPauseBtn">Start</button>
-      <button type="button" class="fs-btn" id="fsResetBtn">Reset</button>
-      <button type="button" class="fs-btn" id="fsLogBtn">Finish &amp; Log</button>
-    </div>
-    <div class="fs-kbd-hints">
-      <span><kbd>Space</kbd> Play / Pause</span>
-      <span><kbd>R</kbd> Reset</span>
-      <span><kbd>Esc</kbd> Exit</span>
-    </div>
-  </div>
-</div>
-
-<!-- ──────────── LOG STUDY HOURS MODAL ──────────── -->
-<div class="overlay center" id="logHoursOverlay">
-  <div class="sheet" style="max-width:400px">
-    <div class="sheet-title">Log Study Hours</div>
-    <div class="sheet-sub">Record hours studied for any day in your Weekly Study chart</div>
-    <div class="field">
-      <label for="logHoursDate">Date</label>
-      <input type="date" id="logHoursDate">
-    </div>
-    <div class="field">
-      <label for="logHoursSubject">Subject (optional)</label>
-      <div class="select-wrap">
-        <select id="logHoursSubject" class="styled-select"></select>
-      </div>
-    </div>
-    <div class="field">
-      <label for="logHoursVal">Hours Studied (0 – 16)</label>
-      <input type="number" id="logHoursVal" min="0" max="16" step="0.5" placeholder="e.g. 4.5">
-    </div>
-    <div class="sheet-btns">
-      <button class="sbtn sbtn-cancel" data-close="logHoursOverlay" type="button">Cancel</button>
-      <button class="sbtn sbtn-ok" id="confirmLogHoursBtn" type="button">Save Hours</button>
-    </div>
-  </div>
-</div>
-
-<!-- ──────────── ADD SHORTCUT MODAL ──────────── -->
-<div class="overlay center" id="shortcutOverlay">
-  <div class="sheet" style="max-width:420px">
-    <div class="sheet-title">Add Shortcut</div>
-    <div class="sheet-sub">Pin a quick link or subject jump to your sidebar</div>
-    <div class="field">
-      <label for="scLabel">Label</label>
-      <input type="text" id="scLabel" maxlength="28" placeholder="e.g. NCERT PDFs, Physics Notes">
-    </div>
-    <div class="field">
-      <label for="scUrl">URL (optional — leave blank to jump to Syllabus)</label>
-      <input type="url" id="scUrl" placeholder="https://ncert.nic.in/textbook.php">
-    </div>
-    <div class="sheet-btns">
-      <button class="sbtn sbtn-cancel" data-close="shortcutOverlay" type="button">Cancel</button>
-      <button class="sbtn sbtn-ok" id="confirmShortcutBtn" type="button">Add Shortcut</button>
-    </div>
-  </div>
-</div>
+</footer>
 
 <!-- ──────────── ONBOARDING / SETUP WIZARD MODAL ──────────── -->
 <div class="overlay center" id="setupOverlay">
@@ -698,9 +220,9 @@ try {
 <div class="overlay" id="examOverlay">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title" id="examModalTitle">New Test</div>
+    <div class="sheet-title" id="examModalTitle">New Exam</div>
     <div class="sheet-sub">Log marks for each subject</div>
-    <div class="field"><label for="examName">Test / Exam Name</label><input type="text" id="examName" placeholder="e.g. Unit Test 1"></div>
+    <div class="field"><label for="examName">Exam Name</label><input type="text" id="examName" placeholder="e.g. Unit Test 1"></div>
     <div class="field"><label for="examDate">Date</label><input type="date" id="examDate"></div>
     <div class="esc-label">Subject Scores</div>
     <div class="esc-list" id="escList"></div>
@@ -762,7 +284,7 @@ try {
   </div>
 </div>
 
-<!-- ──────────── CONFIRM MODAL ──────────── -->
+<!-- ──────────── CONFIRM MODAL (replaces native confirm) ──────────── -->
 <div class="overlay center" id="confirmOverlay">
   <div class="sheet" style="max-width:400px">
     <div class="sheet-title" id="confirmTitle">Confirm</div>
@@ -774,18 +296,18 @@ try {
   </div>
 </div>
 
-<!-- ──────────── SETTINGS & APPEARANCE MODAL ──────────── -->
+<!-- ──────────── LIQUID GLASS & APPEARANCE SETTINGS MODAL ──────────── -->
 <div class="overlay" id="appearanceOverlay">
   <div class="sheet glass-settings-sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Settings &amp; Appearance</div>
-    <div class="sheet-sub">Theme, typography, Liquid Glass, and accent color</div>
+    <div class="sheet-title">Liquid Glass &amp; Appearance</div>
+    <div class="sheet-sub">Tune glass clarity, backdrop, accent tint, and typography</div>
 
     <div class="gs-group">
       <div class="app-sec-lbl">Appearance</div>
       <div class="app-seg" id="themeSeg">
-        <button type="button" class="app-seg-btn" data-theme-choice="light">Light</button>
-        <button type="button" class="app-seg-btn" data-theme-choice="dark">Dark</button>
+        <button type="button" class="app-seg-btn" data-theme-choice="light">☀ Light</button>
+        <button type="button" class="app-seg-btn" data-theme-choice="dark">☾ Dark</button>
       </div>
     </div>
 
@@ -793,48 +315,49 @@ try {
       <div class="gs-toggle-row">
         <div class="gs-toggle-info">
           <div class="gs-toggle-title">Liquid Glass Theme</div>
-          <div class="gs-toggle-sub">Enable translucent frosted glass surfaces</div>
+          <div class="gs-toggle-sub">Turn off for crisp solid minimal UI</div>
         </div>
-        <button type="button" class="ios-switch" id="liquidGlassToggle" role="switch" aria-checked="false" aria-label="Toggle Liquid Glass theme">
+        <button type="button" class="ios-switch on" id="liquidGlassToggle" role="switch" aria-checked="true" aria-label="Toggle Liquid Glass theme">
           <span class="ios-switch-thumb"></span>
         </button>
       </div>
     </div>
 
     <div class="gs-glass-only" id="glassOnlyControls">
-      <div class="gs-group">
-        <div class="app-sec-lbl">Liquid Glass Style</div>
-        <div class="app-seg" id="glassStyleSeg">
-          <button type="button" class="app-seg-btn" data-glass-choice="clear">Clear</button>
-          <button type="button" class="app-seg-btn" data-glass-choice="frosted">Frosted</button>
-          <button type="button" class="app-seg-btn" data-glass-choice="tinted">Tinted</button>
-        </div>
+    <div class="gs-group">
+      <div class="app-sec-lbl">Liquid Glass Style</div>
+      <div class="app-seg" id="glassStyleSeg">
+        <button type="button" class="app-seg-btn" data-glass-choice="clear">Clear</button>
+        <button type="button" class="app-seg-btn" data-glass-choice="frosted">Frosted</button>
+        <button type="button" class="app-seg-btn" data-glass-choice="tinted">Tinted</button>
       </div>
+    </div>
 
-      <div class="gs-group">
-        <div class="gs-slider-hdr">
-          <div class="app-sec-lbl" style="margin:0">Optical Blur</div>
-          <span class="gs-slider-val" id="blurValLabel">22px</span>
-        </div>
-        <input class="glass-range" id="glassBlurRange" type="range" min="8" max="36" step="2" value="22" aria-label="Glass optical blur">
+    <div class="gs-group">
+      <div class="gs-slider-hdr">
+        <div class="app-sec-lbl" style="margin:0">Optical Blur</div>
+        <span class="gs-slider-val" id="blurValLabel">22px</span>
       </div>
+      <input class="glass-range" id="glassBlurRange" type="range" min="8" max="36" step="2" value="22" aria-label="Glass optical blur">
+    </div>
 
-      <div class="gs-group">
-        <div class="app-sec-lbl">Ambient Backdrop</div>
-        <div class="backdrop-grid" id="backdropGrid">
-          <button type="button" class="bd-chip" data-bd-choice="liquid"><span class="bd-dot bd-liquid"></span>Liquid</button>
-          <button type="button" class="bd-chip" data-bd-choice="aurora"><span class="bd-dot bd-aurora"></span>Aurora</button>
-          <button type="button" class="bd-chip" data-bd-choice="sunset"><span class="bd-dot bd-sunset"></span>Sunset</button>
-          <button type="button" class="bd-chip" data-bd-choice="ocean"><span class="bd-dot bd-ocean"></span>Ocean</button>
-          <button type="button" class="bd-chip" data-bd-choice="pure"><span class="bd-dot bd-pure"></span>Pure</button>
-        </div>
+    <div class="gs-group">
+      <div class="app-sec-lbl">Ambient Backdrop</div>
+      <div class="backdrop-grid" id="backdropGrid">
+        <button type="button" class="bd-chip" data-bd-choice="liquid"><span class="bd-dot bd-liquid"></span>Liquid</button>
+        <button type="button" class="bd-chip" data-bd-choice="aurora"><span class="bd-dot bd-aurora"></span>Aurora</button>
+        <button type="button" class="bd-chip" data-bd-choice="sunset"><span class="bd-dot bd-sunset"></span>Sunset</button>
+        <button type="button" class="bd-chip" data-bd-choice="ocean"><span class="bd-dot bd-ocean"></span>Ocean</button>
+        <button type="button" class="bd-chip" data-bd-choice="pure"><span class="bd-dot bd-pure"></span>Pure</button>
       </div>
+    </div>
+
     </div>
 
     <div class="gs-group">
       <div class="app-sec-lbl">Accent Tint</div>
       <div class="accent-row" id="accentRow">
-        <button type="button" class="accent-dot" data-accent-choice="blue" style="--ac:#2563EB" title="Cobalt" aria-label="Cobalt accent"></button>
+        <button type="button" class="accent-dot" data-accent-choice="blue" style="--ac:#007AFF" title="Apple Blue" aria-label="Blue accent"></button>
         <button type="button" class="accent-dot" data-accent-choice="indigo" style="--ac:#5856D6" title="Indigo" aria-label="Indigo accent"></button>
         <button type="button" class="accent-dot" data-accent-choice="teal" style="--ac:#0891B2" title="Teal" aria-label="Teal accent"></button>
         <button type="button" class="accent-dot" data-accent-choice="emerald" style="--ac:#16A34A" title="Emerald" aria-label="Emerald accent"></button>
@@ -869,5 +392,6 @@ try {
 <script src="data/syllabus.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/app.js"></script>
+<script src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js" defer onload="try{if(window.kofiWidgetOverlay){kofiWidgetOverlay.draw('sbp359',{'type':'floating-chat','floating-chat.donateButton.text':'Support','floating-chat.donateButton.background-color':'#2563EB','floating-chat.donateButton.text-color':'#ffffff'});}}catch(e){}"></script>
 </body>
 </html>
