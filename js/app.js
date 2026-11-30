@@ -14,6 +14,7 @@
   const BLUR_KEY = 'sp_blur';
   const ACCENT_KEY = 'sp_accent';
   const LIQUID_KEY = 'sp_liquid_enabled';
+  const FS_THEME_KEY = 'sp_fs_theme';
   const FONT_OPTIONS = [
     { id: 'jakarta', name: 'Plus Jakarta Sans', tag: 'Default · Crisp modern', stack: "'Plus Jakarta Sans', system-ui, sans-serif" },
     { id: 'dm',      name: 'DM Sans',           tag: 'Clean geometric',        stack: "'DM Sans', system-ui, sans-serif" },
@@ -29,8 +30,14 @@
 
   let DB = window.SYLLABUS_DB || null;
   let STORE = { activeUserId: null, users: [] };
-  let curPage = 'tracker';
+  let curPage = 'home';
   let curTab = 'All';
+  let weekOffset = 0;
+  let sessionTimerId = null;
+  let sessionModeMins = 25;
+  let sessionRemainingSec = 25 * 60;
+  let sessionElapsedSec = 0;
+  let sessionRunning = false;
   let planDate = todayISO();
   let editExamId = null;
   let asSel = null;
@@ -276,15 +283,19 @@
     lsSet(THEME_KEY, dark ? 'dark' : 'light');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', dark ? '#09090B' : '#2563EB');
-    const btn = document.getElementById('themeToggle');
-    if (btn) {
-      btn.textContent = dark ? '☀' : '☾';
-      btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-    }
+    const sunIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+    const moonIco = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    const sbIco = document.getElementById('sidebarThemeIco');
+    const sbLbl = document.getElementById('sidebarThemeLbl');
+    const mobSvg = document.getElementById('mobileThemeBtn');
+    if (sbIco) sbIco.innerHTML = dark ? sunIco : moonIco;
+    if (sbLbl) sbLbl.textContent = dark ? 'Light Mode' : 'Dark Mode';
+    if (mobSvg) mobSvg.innerHTML = dark ? sunIco : moonIco;
     syncAppearanceUI();
     if (getUser()) {
       buildStabs();
       buildTracker();
+      if (curPage === 'home') renderDashboard();
       if (curPage === 'plan') renderPlan();
       if (curPage === 'exams') renderExams();
     }
@@ -362,7 +373,7 @@
   }
 
   function isLiquidEnabled() {
-    return lsGet(LIQUID_KEY) !== 'off';
+    return lsGet(LIQUID_KEY) === 'on';
   }
   function setLiquidEnabled(enabled) {
     if (enabled) {
@@ -376,7 +387,7 @@
   }
 
   function resetAppearanceDefaults() {
-    setLiquidEnabled(true);
+    setLiquidEnabled(false);
     setGlassStyle('frosted');
     setBackdrop('liquid');
     setBlurPx(22);
@@ -452,45 +463,635 @@
     openOverlay('appearanceOverlay');
   }
 
-  /* ── Topbar Header ── */
+  /* ── Live Clock ── */
+  const MONTHS_FULL = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+  function updateClock() {
+    const now = new Date();
+    let h = now.getHours();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    const hh = String(h).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const timeEl = document.getElementById('dashTime');
+    if (timeEl) timeEl.innerHTML = `${hh}:${mm} <span class="dash-ampm">${ampm}</span>`;
+    const dateEl = document.getElementById('dashDate');
+    if (dateEl) dateEl.textContent = `${MONTHS_FULL[now.getMonth()]} ${now.getDate()}`;
+    const mobSub = document.getElementById('mobileClockSub');
+    if (mobSub) mobSub.textContent = `${hh}:${mm} ${ampm} · ${MONTHS[now.getMonth()].toUpperCase()} ${now.getDate()}`;
+  }
+
+  function inferStreamTag(subjects) {
+    const names = (subjects || []).map(s => s.toLowerCase());
+    const hasP = names.some(n => n.includes('phys'));
+    const hasC = names.some(n => n.includes('chem'));
+    const hasM = names.some(n => n.includes('math'));
+    const hasB = names.some(n => n.includes('bio'));
+    const hasCS = names.some(n => n.includes('comp') || n.includes('info'));
+    if (hasP && hasC && hasM && hasB) return 'PCMB';
+    if (hasP && hasC && hasM && hasCS) return 'PCMC';
+    if (hasP && hasC && hasM) return 'PCM';
+    if (hasP && hasC && hasB) return 'PCB';
+    return `${(subjects || []).length} SUBJ`;
+  }
+
+  /* ── Sidebar & Mobile Header ── */
   function renderTopbar() {
     const u = getUser();
-    const d = new Date();
-    document.getElementById('topDate').textContent = `${DAYS[d.getDay()].slice(0, 3)}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+    const sbAv = document.getElementById('sidebarAvatar');
+    const mobAv = document.getElementById('mobileAvatar');
+    const sbGreet = document.getElementById('sidebarGreeting');
+    const sbMeta = document.getElementById('sidebarMeta');
+    const sylSub = document.getElementById('syllabusSub');
 
     if (!u) {
-      document.getElementById('topBoardLogo').innerHTML = window.APP_ICONS.getBoardLogoSVG('cbse');
-      document.getElementById('topTitle').innerHTML = 'Study <span>Planner</span>';
-      document.getElementById('topSubtitle').textContent = 'All-in-One Tracker ·';
-      document.getElementById('topAvatar').textContent = '+';
-      document.getElementById('topAvatar').style.background = '#2563EB';
-      document.getElementById('topUserName').textContent = 'Setup';
+      if (sbAv) { sbAv.textContent = 'U'; sbAv.style.background = '#2563EB'; }
+      if (mobAv) { mobAv.textContent = 'U'; mobAv.style.background = '#2563EB'; }
+      if (sbGreet) sbGreet.textContent = 'Hi User';
+      if (sbMeta) sbMeta.textContent = 'TAP TO SETUP';
       return;
     }
 
     const board = getBoard(u.boardId);
     const cls = getClassObj(board, u.classId);
-    const addonTxt = u.addon && DB.competitiveAddons[u.addon] ? ` + ${DB.competitiveAddons[u.addon].short}` : '';
-    document.getElementById('topBoardLogo').innerHTML = window.APP_ICONS.getBoardLogoSVG(board.id, board.accent);
-    document.getElementById('topTitle').innerHTML = `${escHtml(board.name)} <span>${escHtml(cls.shortLabel)}${escHtml(addonTxt)}</span>`;
-    document.getElementById('topSubtitle').textContent = 'Study Planner by';
-    document.getElementById('topAvatar').textContent = (u.name.trim()[0] || 'S').toUpperCase();
-    document.getElementById('topAvatar').style.background = u.avatarColor || '#2563EB';
-    document.getElementById('topUserName').textContent = u.name;
-    document.title = `${board.name} ${cls.shortLabel} — Study Planner`;
+    const initial = (u.name.trim()[0] || 'U').toUpperCase();
+    const avClr = u.avatarColor || '#2563EB';
+    if (sbAv) { sbAv.textContent = initial; sbAv.style.background = avClr; sbAv.style.color = '#fff'; }
+    if (mobAv) { mobAv.textContent = initial; mobAv.style.background = avClr; mobAv.style.color = '#fff'; }
+    if (sbGreet) sbGreet.textContent = `Hi ${u.name}`;
+    const stream = inferStreamTag(u.selectedSubjects);
+    const metaTxt = `${board.name} · ${cls.shortLabel} · ${stream}`;
+    if (sbMeta) sbMeta.textContent = metaTxt;
+    const brandLogo = document.getElementById('sidebarBrandLogo');
+    const brandSub = document.getElementById('sidebarBrandSub');
+    if (brandLogo) brandLogo.innerHTML = window.APP_ICONS.getBoardLogoSVG(board.id, board.accent);
+    if (brandSub) brandSub.textContent = `${board.name} · ${cls.shortLabel}`;
+    if (sylSub) sylSub.textContent = `${board.name} ${cls.label} · ${(u.selectedSubjects || []).length} active subjects`;
+    document.title = `Study Tracker — ${board.name} ${cls.shortLabel}`;
+    renderShortcuts();
+  }
+
+  function renderShortcuts() {
+    const wrap = document.getElementById('sidebarShortcuts');
+    const u = getUser();
+    if (!wrap) return;
+    const list = (u && Array.isArray(u.shortcuts)) ? u.shortcuts : [];
+    wrap.innerHTML = '';
+    list.forEach(sc => {
+      const row = document.createElement('div');
+      row.className = 'snav-shortcut-row';
+      row.innerHTML = `
+        <button class="snav-item" type="button" title="${escHtml(sc.label)}">
+          <span class="snav-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </span>
+          <span class="snav-label">${escHtml(sc.label)}</span>
+        </button>
+        <button class="snav-sc-del" type="button" aria-label="Remove shortcut" title="Remove">✕</button>`;
+      row.querySelector('.snav-item').addEventListener('click', () => {
+        if (sc.url) {
+          window.open(sc.url, '_blank', 'noopener,noreferrer');
+        } else {
+          gotoPage('tracker');
+        }
+      });
+      row.querySelector('.snav-sc-del').addEventListener('click', e => {
+        e.stopPropagation();
+        u.shortcuts = (u.shortcuts || []).filter(x => x.id !== sc.id);
+        saveStore();
+        renderShortcuts();
+        showToast('Shortcut removed');
+      });
+      wrap.appendChild(row);
+    });
   }
 
   /* ── Page Switching ── */
+  const PAGE_TITLES = { home: 'Dashboard', tracker: 'Syllabus', plan: 'Tasks', revision: 'Revision', exams: 'Tests' };
   function gotoPage(p) {
     curPage = p;
     document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
     const target = document.getElementById('page-' + p);
     if (target) target.classList.add('active');
-    document.querySelectorAll('.ptab').forEach(b => b.classList.toggle('active', b.dataset.page === p));
-    document.getElementById('stabs').style.display = p === 'tracker' ? 'flex' : 'none';
+    document.querySelectorAll('.snav-item[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === p));
+    document.querySelectorAll('.mbn-item[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === p));
+    const mobTitle = document.getElementById('mobilePageTitle');
+    if (mobTitle) mobTitle.textContent = PAGE_TITLES[p] || 'Dashboard';
+    if (p === 'home') renderDashboard();
     if (p === 'plan') renderPlan();
     if (p === 'revision') renderRevision();
     if (p === 'exams') renderExams();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  /* ══════════════════════════════════════════════
+     DASHBOARD (PROGRESS + WEEKLY REPORT + SESSION)
+  ══════════════════════════════════════════════ */
+  function getStudyHoursMap() {
+    const u = getUser();
+    if (!u) return {};
+    if (!u.studyHours || typeof u.studyHours !== 'object') u.studyHours = {};
+    return u.studyHours;
+  }
+
+  function computeStreakDays() {
+    const u = getUser();
+    if (!u) return 0;
+    const hrs = getStudyHoursMap();
+    const doneDates = new Set();
+    Object.keys(hrs).forEach(k => { if (parseFloat(hrs[k]) > 0) doneDates.add(k); });
+    getPlan().tasks.forEach(t => { if (t.done) doneDates.add(t.doneAt || t.date); });
+    let streak = 0;
+    const cursor = fromISO(todayISO());
+    if (!doneDates.has(toISO(cursor))) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    while (doneDates.has(toISO(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function computeAvgImprovement() {
+    const u = getUser();
+    const exams = (u && u.exams) || [];
+    if (exams.length < 2) return null;
+    const pcts = exams.map(ex => {
+      const ks = Object.keys(ex.scores || {});
+      const g = ks.reduce((a, k) => a + (ex.scores[k].got || 0), 0);
+      const m = ks.reduce((a, k) => a + (ex.scores[k].max || 100), 0);
+      return m ? (g / m * 100) : 0;
+    });
+    // exams[0] is newest; average delta between consecutive exams
+    let sumDelta = 0;
+    for (let i = 0; i < pcts.length - 1; i++) sumDelta += (pcts[i] - pcts[i + 1]);
+    return sumDelta / (pcts.length - 1);
+  }
+
+  function renderWeeklyReport() {
+    const wrap = document.getElementById('weeklyBarsWrap');
+    if (!wrap) return;
+    const hrsMap = getStudyHoursMap();
+    const today = fromISO(todayISO());
+    const endDate = new Date(today);
+    endDate.setDate(today.getDate() + weekOffset * 7);
+    const startDate = new Date(endDate);
+    startDate.setDate(endDate.getDate() - 6);
+
+    const rangeLbl = document.getElementById('weeklyRangeLbl');
+    if (rangeLbl) {
+      rangeLbl.textContent = weekOffset === 0
+        ? `Last 7 days · ${startDate.getDate()} ${MONTHS[startDate.getMonth()]} – ${endDate.getDate()} ${MONTHS[endDate.getMonth()]}`
+        : `${startDate.getDate()} ${MONTHS[startDate.getMonth()]} – ${endDate.getDate()} ${MONTHS[endDate.getMonth()]}`;
+    }
+
+    wrap.innerHTML = '';
+    let sumHrs = 0, activeDays = 0;
+    const weekISOs = new Set();
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(startDate);
+      d.setDate(startDate.getDate() + i);
+      const iso = toISO(d);
+      weekISOs.add(iso);
+      const h = Math.max(0, parseFloat(hrsMap[iso]) || 0);
+      if (h > 0) { sumHrs += h; activeDays++; }
+      const heightPct = Math.min(100, (h / 10) * 100);
+      const isToday = iso === todayISO();
+
+      const col = document.createElement('button');
+      col.type = 'button';
+      col.className = 'wbar-col' + (h > 0 ? ' has-hours' : '') + (isToday ? ' is-today' : '');
+      col.title = `${d.getDate()} ${MONTHS[d.getMonth()]}: ${h.toFixed(1)}h (click to edit)`;
+      col.innerHTML = `
+        <span class="wbar-tip">${h > 0 ? h.toFixed(1) + 'h' : ''}</span>
+        <div class="wbar-track">
+          <div class="wbar-fill" style="height:${h > 0 ? Math.max(8, heightPct) : 4}%"></div>
+        </div>
+        <div class="wbar-lbl-stack">
+          <span class="wbar-wk">${DAYS[d.getDay()].slice(0, 3)}</span>
+          <span class="wbar-day">${d.getDate()}</span>
+        </div>`;
+      col.addEventListener('click', () => openLogHoursModal(iso));
+      wrap.appendChild(col);
+    }
+
+    const avgH = activeDays ? (sumHrs / activeDays) : 0;
+    const totEl = document.getElementById('wrTotalHours');
+    if (totEl) totEl.textContent = `${sumHrs.toFixed(1)}h total`;
+    const avgEl = document.getElementById('wrAvgHours');
+    if (avgEl) avgEl.textContent = avgH > 0 ? `${avgH.toFixed(1)}h` : '0.0h';
+
+    // Peak day in this 7-day window
+    let peakH = 0, peakLabel = '—';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(startDate);
+      d.setDate(startDate.getDate() + i);
+      const h = Math.max(0, parseFloat(hrsMap[toISO(d)]) || 0);
+      if (h > peakH) {
+        peakH = h;
+        peakLabel = `${DAYS[d.getDay()].slice(0, 3)} · ${h.toFixed(1)}h`;
+      }
+    }
+    const peakEl = document.getElementById('wrPeakDay');
+    if (peakEl) peakEl.textContent = peakLabel;
+
+    const consEl = document.getElementById('wrConsistency');
+    if (consEl) consEl.textContent = `${activeDays}/7 days`;
+
+    const weekDoneTasks = getPlan().tasks.filter(t => t.done && weekISOs.has(t.doneAt || t.date)).length;
+    const rateEl = document.getElementById('wrStudyRate');
+    if (rateEl) {
+      if (weekDoneTasks > 0) {
+        const rate = (weekDoneTasks / Math.max(1, activeDays || 1)).toFixed(1);
+        rateEl.textContent = `${rate} task/d`;
+      } else {
+        const doneCh = getAllChaptersFlat().filter(x => isDone(x.subj, x.ch)).length;
+        rateEl.textContent = doneCh ? `${doneCh} ch done` : '0 chap/day';
+      }
+    }
+
+    const imp = computeAvgImprovement();
+    const impEl = document.getElementById('wrImprovement');
+    if (impEl) {
+      if (imp === null) {
+        impEl.textContent = '—';
+        impEl.style.color = '';
+      } else {
+        impEl.textContent = `${imp >= 0 ? '+' : ''}${imp.toFixed(1)}%`;
+        impEl.style.color = imp >= 0 ? 'var(--green)' : 'var(--red)';
+      }
+    }
+
+    const streak = computeStreakDays();
+    const streakEl = document.getElementById('wrStreak');
+    if (streakEl) streakEl.textContent = `${streak} ${streak === 1 ? 'day' : 'days'}`;
+
+    const hintEl = document.getElementById('wrPaceHint');
+    if (hintEl) {
+      if (sumHrs === 0) hintEl.textContent = 'Log a study session or tap any bar to track hours';
+      else if (activeDays >= 5) hintEl.textContent = `Strong consistency — ${activeDays} active days (${Math.round(activeDays / 7 * 100)}%)`;
+      else hintEl.textContent = `${sumHrs.toFixed(1)}h logged across ${activeDays} ${activeDays === 1 ? 'day' : 'days'} this window`;
+    }
+  }
+
+  function getSubjectHoursMap() {
+    const u = getUser();
+    if (!u) return {};
+    if (!u.subjectHours || typeof u.subjectHours !== 'object') u.subjectHours = {};
+    return u.subjectHours;
+  }
+
+  function renderAnalytics() {
+    const grid = document.getElementById('analyticsSubjGrid');
+    if (!grid) return;
+    const subjects = getActiveSubjects();
+    const subjHrs = getSubjectHoursMap();
+    let totalSteps = 0, doneSteps = 0, revDone = 0, revPossible = 0, prepSum = 0, prepCnt = 0;
+    const subjRows = [];
+
+    subjects.forEach(subj => {
+      const chs = subjAllChs(subj);
+      const sTot = chs.length * 3;
+      const sDone = chs.reduce((acc, ch) => acc + stepsCount(subj.name, ch), 0);
+      const chDone = chs.filter(ch => isDone(subj.name, ch)).length;
+      totalSteps += sTot;
+      doneSteps += sDone;
+      chs.forEach(ch => {
+        const st = cs(subj.name, ch);
+        revPossible += 2;
+        revDone += (st.revisions || []).filter(Boolean).length;
+        if (st.prep > 0) { prepSum += st.prep; prepCnt++; }
+      });
+      const stats = subjectPlanStats(subj);
+      const loggedH = parseFloat(subjHrs[subj.name]) || 0;
+      subjRows.push({ subj, chCount: chs.length, chDone, coverage: stats.coverage, avg: stats.average, need: stats.need, loggedH });
+    });
+
+    const stepPct = totalSteps ? (doneSteps / totalSteps * 100) : 0;
+    const prepPct = prepCnt ? ((prepSum / prepCnt) / 5 * 100) : stepPct;
+    const u = getUser();
+    const exams = (u && u.exams) || [];
+    let examPct = stepPct;
+    if (exams.length) {
+      const eVals = exams.map(ex => {
+        const ks = Object.keys(ex.scores || {});
+        const g = ks.reduce((a, k) => a + (ex.scores[k].got || 0), 0);
+        const m = ks.reduce((a, k) => a + (ex.scores[k].max || 100), 0);
+        return m ? (g / m * 100) : 0;
+      });
+      examPct = eVals.reduce((a, b) => a + b, 0) / eVals.length;
+    }
+    const readiness = Math.round(stepPct * 0.55 + prepPct * 0.25 + examPct * 0.20);
+    const revPct = revPossible ? Math.round(revDone / revPossible * 100) : 0;
+
+    const rVal = document.getElementById('anReadinessVal');
+    const rBar = document.getElementById('anReadinessBar');
+    const rBadge = document.getElementById('anReadinessBadge');
+    if (rVal) rVal.textContent = `${readiness}%`;
+    if (rBar) {
+      rBar.style.width = `${readiness}%`;
+      rBar.style.background = readiness >= 75 ? 'var(--green)' : readiness >= 40 ? 'var(--orange)' : 'var(--blue)';
+    }
+    if (rBadge) {
+      rBadge.textContent = readiness >= 80 ? 'Exam Ready' : readiness >= 50 ? 'On Track' : readiness > 0 ? 'Building' : 'Starting';
+      rBadge.className = 'ui-badge' + (readiness >= 75 ? ' good' : readiness >= 40 ? ' warn' : ' accent');
+    }
+
+    const stVal = document.getElementById('anStepsVal');
+    const stSub = document.getElementById('anStepsSub');
+    if (stVal) stVal.textContent = `${doneSteps} / ${totalSteps}`;
+    if (stSub) stSub.textContent = `${Math.round(stepPct)}% across Read · Book · PYQ`;
+
+    const rvVal = document.getElementById('anRevVal');
+    const rvSub = document.getElementById('anRevSub');
+    if (rvVal) rvVal.textContent = `${revPct}%`;
+    if (rvSub) rvSub.textContent = `${revDone}/${revPossible} revision rounds done`;
+
+    const sortedNeed = [...subjRows].sort((a, b) => b.need - a.need);
+    const topPriority = sortedNeed[0];
+    const fVal = document.getElementById('anFocusSubj');
+    const fSub = document.getElementById('anFocusSub');
+    if (fVal) fVal.textContent = topPriority ? topPriority.subj.name : '—';
+    if (fSub) fSub.textContent = topPriority ? `${topPriority.coverage}% covered · ${topPriority.chCount - topPriority.chDone} ch left` : 'Add subjects to analyze';
+
+    grid.innerHTML = '';
+    subjRows.forEach(item => {
+      const clr = getSubjColor(item.subj.name);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'asubj-row';
+      btn.innerHTML = `
+        <div class="asubj-top">
+          <div class="asubj-name-wrap">
+            <span class="asubj-ico" style="background:${clr}1f;color:${clr}">${window.APP_ICONS.getSubjectIconSVG(getSubjIconKey(item.subj.name))}</span>
+            <span class="asubj-name">${escHtml(item.subj.name)}</span>
+          </div>
+          <span class="asubj-nums">${item.coverage}%</span>
+        </div>
+        <div class="asubj-bar"><div class="asubj-bar-fill" style="width:${item.coverage}%;background:${clr}"></div></div>
+        <div class="asubj-meta">
+          <span>${item.chDone}/${item.chCount} ch done</span>
+          <span>${item.loggedH > 0 ? item.loggedH.toFixed(1) + 'h logged' : '0.0h logged'}${item.avg !== null ? ' · ' + item.avg + '% avg' : ''}</span>
+        </div>`;
+      btn.addEventListener('click', () => {
+        curTab = item.subj.name;
+        buildStabs();
+        applyStab();
+        gotoPage('tracker');
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderTodayFocus() {
+    const root = document.getElementById('dashFocusList');
+    const cntEl = document.getElementById('dashTodayCount');
+    if (!root) return;
+    syncPlanFromTracker();
+    const tIso = todayISO();
+    const todayTasks = getPlan().tasks.filter(t => t.date === tIso || (t.date < tIso && !t.done));
+    const doneN = todayTasks.filter(t => t.done).length;
+    if (cntEl) cntEl.textContent = `${doneN}/${todayTasks.length}`;
+
+    // Update Dashboard subtitle & Quick Action micro-subtitles
+    const u = getUser();
+    const subEl = document.getElementById('dashSubtitle');
+    const allCh = getAllChaptersFlat();
+    const doneCh = allCh.filter(x => isDone(x.subj, x.ch)).length;
+    if (subEl && u) {
+      const board = getBoard(u.boardId);
+      const cls = getClassObj(board, u.classId);
+      const pendingToday = todayTasks.length - doneN;
+      subEl.textContent = `${board.name} ${cls.shortLabel} · ${doneCh} of ${allCh.length} chapters done · ${pendingToday} task${pendingToday === 1 ? '' : 's'} due today`;
+    }
+    const qaSubSess = document.getElementById('qaSessionSub');
+    if (qaSubSess) qaSubSess.textContent = sessionModeMins > 0 ? `${sessionModeMins}m focus` : 'Stopwatch';
+    const qaSubTest = document.getElementById('qaTestSub');
+    if (qaSubTest) {
+      const exCnt = (u && u.exams && u.exams.length) || 0;
+      qaSubTest.textContent = exCnt ? `${exCnt} logged` : 'Log mock';
+    }
+    const qaSubRev = document.getElementById('qaReviseSub');
+    if (qaSubRev) {
+      const remCh = allCh.length - doneCh;
+      qaSubRev.textContent = remCh ? `${remCh} ch left` : 'All done';
+    }
+
+    root.innerHTML = '';
+    if (!todayTasks.length) {
+      root.innerHTML = `
+        <div class="focus-empty">
+          <div class="focus-empty-txt">No tasks scheduled for today yet.</div>
+          <button type="button" class="ui-btn" id="dashAutoFillBtn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Auto-fill today</span>
+          </button>
+        </div>`;
+      const af = root.querySelector('#dashAutoFillBtn');
+      if (af) af.addEventListener('click', () => { planDate = todayISO(); autoGenerate(); renderDashboard(); });
+      return;
+    }
+
+    const shown = [...todayTasks].sort((a, b) => Number(a.done) - Number(b.done)).slice(0, 4);
+    shown.forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'focus-row' + (t.done ? ' done' : '');
+      const clr = t.type === 'custom' ? 'var(--muted)' : getSubjColor(t.subj);
+      row.innerHTML = `
+        <button type="button" class="focus-chk" aria-label="Toggle task">${t.done ? '✓' : ''}</button>
+        <div class="focus-info">
+          <div class="focus-name">${escHtml(t.title || t.ch)}</div>
+          <div class="focus-meta"><span class="focus-dot" style="background:${clr}"></span><span>${escHtml(t.subj || 'Custom')}</span></div>
+        </div>
+        ${!t.done ? `<button type="button" class="focus-play-btn" title="Start focus timer for this subject" aria-label="Start session"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6.5 4.5 19.5 12 6.5 19.5 6.5 4.5"/></svg></button>` : ''}`;
+      row.querySelector('.focus-chk').addEventListener('click', () => {
+        t.done = !t.done;
+        if (t.done) t.doneAt = todayISO(); else delete t.doneAt;
+        if (t.type !== 'custom') {
+          cs(t.subj, t.ch)[t.type] = t.done;
+          refreshTrackerChapter(t.subj, t.ch);
+        }
+        saveStore();
+        renderDashboard();
+      });
+      const playBtn = row.querySelector('.focus-play-btn');
+      if (playBtn) {
+        playBtn.addEventListener('click', () => {
+          openSessionModal();
+          const sel = document.getElementById('sessionSubject');
+          if (sel && t.subj && t.subj !== 'Custom') { sel.value = t.subj; updateSessionDisplay(); }
+        });
+      }
+      root.appendChild(row);
+    });
+  }
+
+  function renderDashboard() {
+    updateOverview();
+    renderWeeklyReport();
+    renderAnalytics();
+    renderTodayFocus();
+  }
+
+  /* ── Log Study Hours Modal ── */
+  function openLogHoursModal(iso) {
+    const targetIso = iso || todayISO();
+    const hrsMap = getStudyHoursMap();
+    const sel = document.getElementById('logHoursSubject');
+    if (sel) {
+      const subjs = getActiveSubjects();
+      sel.innerHTML = '<option value="">All / General</option>' + subjs.map(s => `<option value="${escHtml(s.name)}">${escHtml(s.name)}</option>`).join('');
+    }
+    document.getElementById('logHoursDate').value = targetIso;
+    document.getElementById('logHoursVal').value = hrsMap[targetIso] != null ? hrsMap[targetIso] : '';
+    openOverlay('logHoursOverlay');
+    setTimeout(() => document.getElementById('logHoursVal').focus(), 40);
+  }
+
+  /* ── Study Session & Full-Screen Timer (Dark / White Mode) ── */
+  function formatTimer(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+  function getFsTheme() {
+    const saved = lsGet(FS_THEME_KEY);
+    if (saved === 'white' || saved === 'dark') return saved;
+    return isDark() ? 'dark' : 'white';
+  }
+  function setFsTheme(mode) {
+    const valid = mode === 'white' ? 'white' : 'dark';
+    lsSet(FS_THEME_KEY, valid);
+    const ov = document.getElementById('fsTimerOverlay');
+    if (ov) ov.dataset.fsTheme = valid;
+    const ico = document.getElementById('fsThemeIcon');
+    const lbl = document.getElementById('fsThemeLabel');
+    if (ico) ico.innerHTML = valid === 'dark' ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>' : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    if (lbl) lbl.textContent = valid === 'dark' ? 'White Mode' : 'Dark Mode';
+  }
+  function updateSessionDisplay() {
+    const formatted = sessionModeMins > 0 ? formatTimer(sessionRemainingSec) : formatTimer(sessionElapsedSec);
+    const el = document.getElementById('sessionTimerDisplay');
+    if (el) el.textContent = formatted;
+    const fsEl = document.getElementById('fsTimerDisplay');
+    if (fsEl) fsEl.textContent = formatted;
+
+    const btnText = sessionRunning ? 'Pause' : (sessionElapsedSec > 0 ? 'Resume' : 'Start');
+    const btn = document.getElementById('sessionStartPauseBtn');
+    if (btn) btn.textContent = btnText;
+    const fsBtn = document.getElementById('fsStartPauseBtn');
+    if (fsBtn) fsBtn.textContent = btnText;
+
+    const fill = document.getElementById('fsProgressFill');
+    if (fill) {
+      if (sessionModeMins > 0) {
+        const total = sessionModeMins * 60;
+        const pct = Math.min(100, Math.max(0, ((total - sessionRemainingSec) / total) * 100));
+        fill.style.width = `${pct.toFixed(1)}%`;
+      } else {
+        const pct = Math.min(100, (sessionElapsedSec % 3600) / 36);
+        fill.style.width = `${pct.toFixed(1)}%`;
+      }
+    }
+    const badge = document.getElementById('fsTimerSubjectBadge');
+    const sel = document.getElementById('sessionSubject');
+    if (badge) {
+      const sName = (sel && sel.value) || 'Focus Session';
+      const modeLbl = sessionModeMins > 0 ? `${sessionModeMins}m Focus` : 'Stopwatch';
+      badge.textContent = `${sName} · ${modeLbl}`;
+    }
+  }
+  function stopSessionInterval() {
+    if (sessionTimerId) { clearInterval(sessionTimerId); sessionTimerId = null; }
+    sessionRunning = false;
+  }
+  function setSessionPreset(mins) {
+    stopSessionInterval();
+    sessionModeMins = mins;
+    sessionRemainingSec = mins * 60;
+    sessionElapsedSec = 0;
+    document.querySelectorAll('#sessionPresets .spreset, #fsPresetsRow .fs-preset').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.mins) === mins);
+    });
+    updateSessionDisplay();
+  }
+  function toggleSessionRun() {
+    if (sessionRunning) {
+      stopSessionInterval();
+      updateSessionDisplay();
+    } else {
+      sessionRunning = true;
+      updateSessionDisplay();
+      sessionTimerId = setInterval(() => {
+        sessionElapsedSec++;
+        if (sessionModeMins > 0) {
+          sessionRemainingSec = Math.max(0, sessionRemainingSec - 1);
+          if (sessionRemainingSec === 0) {
+            stopSessionInterval();
+            showToast('Session complete! Tap Finish & Log.');
+          }
+        }
+        updateSessionDisplay();
+      }, 1000);
+    }
+  }
+  function finishAndLogSession() {
+    stopSessionInterval();
+    const minsLogged = Math.max(15, Math.round(sessionElapsedSec / 60));
+    const addedHrs = Math.round((minsLogged / 60) * 10) / 10;
+    const hrs = getStudyHoursMap();
+    const t = todayISO();
+    hrs[t] = Math.round(((parseFloat(hrs[t]) || 0) + addedHrs) * 10) / 10;
+    const sel = document.getElementById('sessionSubject');
+    const subjName = sel && sel.value;
+    if (subjName && subjName !== 'General') {
+      const sMap = getSubjectHoursMap();
+      sMap[subjName] = Math.round(((parseFloat(sMap[subjName]) || 0) + addedHrs) * 10) / 10;
+    }
+    saveStore();
+    setSessionPreset(sessionModeMins);
+    closeFullscreenTimer();
+    closeOverlay('sessionOverlay');
+    renderDashboard();
+    showToast(`Logged +${addedHrs.toFixed(1)}h${subjName ? ' · ' + subjName : ''}`);
+  }
+  function openFullscreenTimer() {
+    setFsTheme(getFsTheme());
+    updateSessionDisplay();
+    closeOverlay('sessionOverlay');
+    const ov = document.getElementById('fsTimerOverlay');
+    if (ov) {
+      ov.classList.add('open');
+      ov.setAttribute('aria-hidden', 'false');
+    }
+    try {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } catch (e) {}
+  }
+  function closeFullscreenTimer() {
+    const ov = document.getElementById('fsTimerOverlay');
+    if (ov) {
+      ov.classList.remove('open');
+      ov.setAttribute('aria-hidden', 'true');
+    }
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch (e) {}
+  }
+  function openSessionModal() {
+    const sel = document.getElementById('sessionSubject');
+    if (sel) {
+      const subjs = getActiveSubjects();
+      sel.innerHTML = subjs.map(s => `<option value="${escHtml(s.name)}">${escHtml(s.name)}</option>`).join('') || '<option value="General">General Study</option>';
+    }
+    updateSessionDisplay();
+    openOverlay('sessionOverlay');
   }
 
   /* ══════════════════════════════════════════════
@@ -893,16 +1494,29 @@
         if (!Number.isNaN(g) && m > 0) scores.push(Math.round(g / m * 100));
       }
     }));
+    const u = getUser();
+    if (!scores.length && u && Array.isArray(u.exams) && u.exams.length) {
+      u.exams.forEach(ex => {
+        const ks = Object.keys(ex.scores || {});
+        const g = ks.reduce((a, k) => a + (ex.scores[k].got || 0), 0);
+        const m = ks.reduce((a, k) => a + (ex.scores[k].max || 100), 0);
+        if (m > 0) scores.push(Math.round(g / m * 100));
+      });
+    }
     const pct = tot ? Math.round(done / tot * 100) : 0;
     const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
-    document.getElementById('ovTotal').textContent = tot;
-    document.getElementById('ovDone').textContent = done;
-    document.getElementById('ovProg').textContent = prog;
-    document.getElementById('ovAvg').textContent = avg !== null ? avg + '%' : '—';
-    document.getElementById('ovPct').textContent = pct + '%';
-    const circ = 175.9;
-    document.getElementById('ovArc').setAttribute('stroke-dashoffset', circ - pct / 100 * circ);
-    document.getElementById('ovArc').setAttribute('stroke', pct >= 75 ? '#16A34A' : pct >= 40 ? '#EA580C' : '#2563EB');
+    const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setText('dashTotal', tot);
+    setText('dashDone', done);
+    setText('dashProg', prog);
+    setText('dashAvg', avg !== null ? String(avg) : '—');
+    setText('dashPct', pct + '%');
+    const arc = document.getElementById('dashArc');
+    if (arc) {
+      const circ = 301.59;
+      arc.setAttribute('stroke-dashoffset', (circ - (pct / 100) * circ).toFixed(2));
+      arc.setAttribute('stroke', pct >= 75 ? 'var(--green)' : pct >= 40 ? 'var(--orange)' : 'var(--blue)');
+    }
   }
 
   /* ══════════════════════════════════════════════
@@ -1088,9 +1702,9 @@
       body.appendChild(g);
     }
 
-    if (carryPend.length) makeGroup('⚠️ Carried Over', carryPend);
+    if (carryPend.length) makeGroup('Carried Over', carryPend);
     if (normPend.length) makeGroup('To Do', normPend);
-    if (doneList.length) makeGroup('✅ Done', doneList);
+    if (doneList.length) makeGroup('Completed', doneList);
   }
 
   /* ── Assign / Custom / Reschedule modals ── */
@@ -1359,6 +1973,7 @@
     saveStore();
     closeOverlay('examOverlay');
     renderExams();
+    renderDashboard();
     showToast('Exam saved');
   }
 
@@ -1418,6 +2033,7 @@
           u.exams = u.exams.filter(e => e.id !== ex.id);
           saveStore();
           renderExams();
+          renderDashboard();
           showToast('Exam deleted');
         });
       });
@@ -1933,15 +2549,102 @@
     renderTopbar();
     buildStabs();
     buildTracker();
-    updateOverview();
+    renderDashboard();
     if (curPage === 'plan') renderPlan();
     if (curPage === 'revision') renderRevision();
     if (curPage === 'exams') renderExams();
   }
 
   function bindEvents() {
-    document.getElementById('themeToggle').addEventListener('click', () => setTheme(!isDark()));
-    document.getElementById('appearanceBtn').addEventListener('click', openAppearanceSheet);
+    document.getElementById('sidebarThemeBtn').addEventListener('click', () => setTheme(!isDark()));
+    document.getElementById('mobileThemeBtn').addEventListener('click', () => setTheme(!isDark()));
+    document.getElementById('sidebarSettingsBtn').addEventListener('click', openAppearanceSheet);
+    document.getElementById('mobileSettingsBtn').addEventListener('click', openAppearanceSheet);
+    const goSyl = document.getElementById('dashGotoSyllabusBtn');
+    if (goSyl) goSyl.addEventListener('click', () => gotoPage('tracker'));
+    const goTsk = document.getElementById('dashGotoTasksBtn');
+    if (goTsk) goTsk.addEventListener('click', () => gotoPage('plan'));
+    const openProfileOrSetup = () => {
+      if (!STORE.users.length) openWizard('create', null, 0);
+      else openProfileSheet();
+    };
+    document.getElementById('sidebarProfileBtn').addEventListener('click', openProfileOrSetup);
+    document.getElementById('mobileProfileBtn').addEventListener('click', openProfileOrSetup);
+
+    document.querySelectorAll('.snav-item[data-page], .mbn-item[data-page]').forEach(btn => {
+      btn.addEventListener('click', () => gotoPage(btn.dataset.page));
+    });
+
+    document.getElementById('qaStartSession').addEventListener('click', openSessionModal);
+    document.getElementById('qaStartTest').addEventListener('click', () => openExamModal(null));
+    document.getElementById('qaRevise').addEventListener('click', () => gotoPage('revision'));
+
+    document.getElementById('prevWeekBtn').addEventListener('click', () => { weekOffset--; renderWeeklyReport(); });
+    document.getElementById('nextWeekBtn').addEventListener('click', () => { if (weekOffset < 0) { weekOffset++; renderWeeklyReport(); } });
+    document.getElementById('openLogHoursBtn').addEventListener('click', () => openLogHoursModal(todayISO()));
+    document.getElementById('confirmLogHoursBtn').addEventListener('click', () => {
+      const iso = document.getElementById('logHoursDate').value || todayISO();
+      const val = parseFloat(document.getElementById('logHoursVal').value);
+      if (Number.isNaN(val) || val < 0 || val > 24) { showToast('Enter valid hours (0–24)'); return; }
+      const hrs = getStudyHoursMap();
+      const prev = parseFloat(hrs[iso]) || 0;
+      if (val === 0) delete hrs[iso]; else hrs[iso] = Math.round(val * 10) / 10;
+      const subj = document.getElementById('logHoursSubject') ? document.getElementById('logHoursSubject').value : '';
+      if (subj && val > prev) {
+        const sMap = getSubjectHoursMap();
+        sMap[subj] = Math.round(((parseFloat(sMap[subj]) || 0) + (val - prev)) * 10) / 10;
+      }
+      saveStore();
+      closeOverlay('logHoursOverlay');
+      renderDashboard();
+      showToast(`Saved ${val.toFixed(1)}h for ${fmtDate(iso)}`);
+    });
+
+    document.querySelectorAll('#sessionPresets .spreset, #fsPresetsRow .fs-preset').forEach(btn => {
+      btn.addEventListener('click', () => setSessionPreset(Number(btn.dataset.mins)));
+    });
+    document.getElementById('sessionSubject').addEventListener('change', updateSessionDisplay);
+    document.getElementById('sessionStartPauseBtn').addEventListener('click', toggleSessionRun);
+    document.getElementById('sessionResetBtn').addEventListener('click', () => setSessionPreset(sessionModeMins));
+    document.getElementById('sessionLogBtn').addEventListener('click', finishAndLogSession);
+
+    document.getElementById('openFullscreenTimerBtn').addEventListener('click', openFullscreenTimer);
+    document.getElementById('fsStartPauseBtn').addEventListener('click', toggleSessionRun);
+    document.getElementById('fsResetBtn').addEventListener('click', () => setSessionPreset(sessionModeMins));
+    document.getElementById('fsLogBtn').addEventListener('click', finishAndLogSession);
+    document.getElementById('fsExitBtn').addEventListener('click', closeFullscreenTimer);
+    document.getElementById('fsThemeToggleBtn').addEventListener('click', () => {
+      setFsTheme(getFsTheme() === 'dark' ? 'white' : 'dark');
+    });
+    document.addEventListener('keydown', e => {
+      const ov = document.getElementById('fsTimerOverlay');
+      if (!ov || !ov.classList.contains('open')) return;
+      if (e.key === 'Escape') { closeFullscreenTimer(); }
+      else if (e.code === 'Space') { e.preventDefault(); toggleSessionRun(); }
+      else if (e.key === 'r' || e.key === 'R') { setSessionPreset(sessionModeMins); }
+    });
+
+    document.getElementById('addShortcutBtn').addEventListener('click', () => {
+      document.getElementById('scLabel').value = '';
+      document.getElementById('scUrl').value = '';
+      openOverlay('shortcutOverlay');
+      setTimeout(() => document.getElementById('scLabel').focus(), 40);
+    });
+    document.getElementById('confirmShortcutBtn').addEventListener('click', () => {
+      const label = document.getElementById('scLabel').value.trim();
+      const rawUrl = document.getElementById('scUrl').value.trim();
+      if (!label) { showToast('Enter a shortcut label'); return; }
+      const u = getUser();
+      if (!u) return;
+      if (!Array.isArray(u.shortcuts)) u.shortcuts = [];
+      let url = rawUrl;
+      if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+      u.shortcuts.push({ id: 'sc_' + Date.now(), label, url });
+      saveStore();
+      closeOverlay('shortcutOverlay');
+      renderShortcuts();
+      showToast(`Added "${label}"`);
+    });
     document.querySelectorAll('#themeSeg .app-seg-btn').forEach(btn => {
       btn.addEventListener('click', () => setTheme(btn.dataset.themeChoice === 'dark'));
     });
@@ -1973,10 +2676,7 @@
     if (resetAppBtn) {
       resetAppBtn.addEventListener('click', resetAppearanceDefaults);
     }
-    document.getElementById('profileBtn').addEventListener('click', () => {
-      if (!STORE.users.length) openWizard('create', null, 0);
-      else openProfileSheet();
-    });
+
     document.getElementById('editSubjectsQuickBtn').addEventListener('click', () => {
       const u = getUser();
       if (u) openWizard('edit', u, 3);
@@ -1992,9 +2692,7 @@
       openWizard('create', null, 0);
     });
 
-    document.querySelectorAll('.ptab').forEach(btn => {
-      btn.addEventListener('click', () => gotoPage(btn.dataset.page));
-    });
+
     document.getElementById('chapterSearch').addEventListener('input', applyStab);
 
     document.getElementById('prevDayBtn').addEventListener('click', () => { const dt = fromISO(planDate); dt.setDate(dt.getDate() - 1); planDate = toISO(dt); renderPlan(); });
@@ -2081,7 +2779,7 @@
     document.querySelectorAll('[data-close]').forEach(btn => {
       btn.addEventListener('click', () => closeOverlay(btn.dataset.close));
     });
-    ['profileOverlay', 'examOverlay', 'assignOverlay', 'customOverlay', 'rschedOverlay', 'confirmOverlay', 'appearanceOverlay'].forEach(id => {
+    ['sessionOverlay', 'logHoursOverlay', 'shortcutOverlay', 'profileOverlay', 'examOverlay', 'assignOverlay', 'customOverlay', 'rschedOverlay', 'confirmOverlay', 'appearanceOverlay'].forEach(id => {
       const ov = document.getElementById(id);
       ov.addEventListener('click', e => { if (e.target === ov) closeOverlay(id); });
     });
@@ -2113,12 +2811,30 @@
       return;
     }
     loadStore();
-    bindEvents();
-    refreshAllViews();
-    document.getElementById('stabs').style.display = 'flex';
     if (!STORE.users.length) {
-      openWizard('create', null, 0);
+      const defUser = {
+        id: 'u_default_' + Date.now(),
+        name: 'User',
+        avatarColor: '#2563EB',
+        boardId: 'cbse',
+        classId: 'class-12',
+        addon: null,
+        selectedSubjects: ['English Core', 'Physics', 'Computer Science', 'Chemistry', 'Mathematics'],
+        chapters: {},
+        exams: [],
+        boardDates: {},
+        studyHours: {},
+        shortcuts: [],
+        plan: { tasks: [], settings: { target: 5 } }
+      };
+      STORE = { activeUserId: defUser.id, users: [defUser] };
+      saveStore();
     }
+    bindEvents();
+    updateClock();
+    setInterval(updateClock, 1000);
+    refreshAllViews();
+    gotoPage('home');
   }
 
   init();
